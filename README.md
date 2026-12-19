@@ -12,8 +12,16 @@ Real-time vocabulary race for 1-10 players. Cloudflare Worker + Durable Object (
   (¼ to 1× the time per word, at least 2 s).
 - After each word, everyone sees who picked what and a countdown to the next word. When every connected player
   presses Skip wait, the next word starts at once.
+- Everyone can go Back to lobby from the end screen when they're ready (the results stay put for the others); when
+  the host goes back, the settings open up again. Exit room in the lobby frees your seat.
 - The end screen has a leaderboard with each player's A/B/C/D answer per question, a list of the words with the right
   answer, meaning and etymology, and a button that copies it all (tab-separated, so it pastes into a spreadsheet).
+
+## Offline solo version
+The landing page links to `/bookworm-offline`, a single HTML file with the game and every word list inlined,
+for solo play without internet. `scripts/build-offline.mjs` builds it into `public/bookworm-offline.html`
+(git-ignored); wrangler runs that script before `wrangler dev` and `wrangler deploy` (`[build]` in wrangler.toml).
+The game logic lives in `src/game.js`, shared by the server (`src/index.js`) and the offline file.
 
 ## Word lists
 `src/words/en.js`, `zh.js`, `ja.js`: each entry has meanings in English, Traditional Chinese and Japanese, plus an

@@ -12,3 +12,7 @@ class_name = "Room"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+# Builds the offline download (public/bookworm-offline.html) before dev and deploy.
+[build]
+command = "node scripts/build-offline.mjs"

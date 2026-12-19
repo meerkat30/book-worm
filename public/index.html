@@ -96,26 +96,41 @@ tr:last-child td{border-bottom:0}
 .ex b,.exs b{color:var(--blue)}
 .dd .grp{font-size:12px;font-weight:700;color:var(--mut);padding:8px 8px 2px;text-transform:uppercase;letter-spacing:.4px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.actions button{width:auto;flex:1 1 160px}
+/* The offline download shows .offline parts and hides .online parts (see scripts/build-offline.mjs). */
+body.off .online{display:none!important}
+body:not(.off) .offline{display:none!important}
+.dl{margin-top:22px;padding-top:16px;border-top:1.5px solid var(--line)}
+.dl a{color:var(--blue);font-weight:600;text-decoration:none}
+.dl a:hover{text-decoration:underline}
+.dl small{display:block;color:var(--mut);margin-top:4px}
+button.quiet{background:transparent;color:var(--mut)}
 </style></head><body><main>
 
 <section id="home">
 <h1>Bookworm</h1>
-<p class="m">A live vocabulary race for up to 10 players. A correct answer scores more the faster you give it.</p>
-<div class="note" role="note">
+<p class="m online">A live vocabulary race for up to 10 players. A correct answer scores more the faster you give it.</p>
+<p class="m offline">Offline solo version. A correct answer scores more the faster you give it.</p>
+<div class="note offline" role="note"><b>Offline</b><p>Everything runs on this device: nothing is sent anywhere and nothing is saved. To play with friends, use the online version.</p></div>
+<div class="note online" role="note">
 <b>Privacy</b>
 <p>Your name and answers go to this game's server (hosted by Cloudflare) so the other players can see them. They're kept in memory only while the room is in use and are erased when everyone leaves. Nothing is saved to a database, and there are no accounts, ads or tracking.</p>
 <p>Anyone with the room code or invite link can join and see names, so use a nickname, not your full name, and don't type personal details. This browser remembers your name for next time. As the host, Cloudflare handles technical data such as IP addresses to run the site.</p>
 </div>
 <input id="name" placeholder="Nickname" maxlength="12" autocomplete="nickname">
-<button id="create" class="p">Create room</button>
-<div class="row"><input id="code" placeholder="Room code" maxlength="6" autocapitalize="characters"><button id="join">Join</button></div>
+<button id="solo" class="p offline">Play solo</button>
+<button id="create" class="p online">Create room</button>
+<div class="row online"><input id="code" placeholder="Room code" maxlength="6" autocapitalize="characters"><button id="join">Join</button></div>
+<div class="dl online">
+<a id="dl" href="/bookworm-offline" download="bookworm-offline.html">⬇ Download the offline solo version</a>
+<small>One HTML file with every word. Open it in any browser to practise alone without internet. Same settings and results screen; no other players.</small>
+</div>
 </section>
 
 <section id="lobby" hidden>
-<h2>Room <span id="rc"></span></h2>
-<p class="m" id="lh"></p>
-<button id="copy">Copy invite link</button>
-<ul id="pl"></ul>
+<h2><span class="online">Room <span id="rc"></span></span><span class="offline">Solo practice</span></h2>
+<p class="m online" id="lh"></p>
+<button id="copy" class="online">Copy invite link</button>
+<ul id="pl" class="online"></ul>
 <fieldset id="set">
 <legend>Game settings</legend>
 <div class="f"><span id="s-langs-l">Quiz languages (choose one or more)</span>
@@ -130,6 +145,7 @@ tr:last-child td{border-bottom:0}
 <label class="f"><span>Pause after each answer</span><select id="s-pause"></select><small>Shows who answered what, then counts down to the next word.</small></label>
 </fieldset>
 <button id="start" class="p">Start game</button>
+<button id="exit" class="quiet"><span class="online">Exit room</span><span class="offline">Back to start</span></button>
 </section>
 
 <section id="game" hidden>
@@ -150,7 +166,7 @@ tr:last-child td{border-bottom:0}
 <div class="actions">
 <button id="cp">Copy results</button>
 <button id="again" class="p">Play again</button>
-<button id="tolobby">Change settings</button>
+<button id="tolobby">Back to lobby</button>
 </div>
 <p class="m" id="wh"></p>
 </section>
@@ -161,20 +177,24 @@ const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&
 const L="ABCD", LANG_TAG={en:"en",zh:"zh-Hant",ja:"ja"};
 const POS={adj:"adjective",v:"verb",n:"noun",adv:"adverb",exp:"expression",idiom:"idiom · 成語"};
 const PAUSE_NAMES={0.25:"Short (¼ of the time)",0.5:"Medium (½ of the time)",0.75:"Long (¾ of the time)",1:"Full (same as the time)"};
-let ws,me,S,off=0,code="",name="",picked=null,lastRound=-1,left=false;
+let ws,me,S,off=0,code="",name="",picked=null,lastRound=-1,left=false,prevPhase=null,viewResults=false;
+// In the offline download, the game runs in this page instead of on the server.
+const OFF=window.BookwormOffline||null;
+if(OFF)document.body.classList.add("off");
 let catalog=null,langs={en:"English",zh:"繁體中文",ja:"日本語"},limits=null,catKey=null,pauseFor=null,revealMs=1;
 const show=id=>{["home","lobby","game","end"].forEach(k=>$("#"+k).hidden=k!==id);$("main").classList.toggle("wide",id==="end")};
 $("#name").value=localStorage.bwName||"";
-if(location.hash.length>1)$("#code").value=location.hash.slice(1).toUpperCase();
+if(!OFF&&location.hash.length>1)$("#code").value=location.hash.slice(1).toUpperCase();
 
 function go(c){
   name=$("#name").value.trim()||"Player";localStorage.bwName=name;
   code=c.toUpperCase().replace(/\W/g,"");
   if(code.length<3)return $("#code").focus();
-  location.hash=code;connect();
+  if(!OFF)location.hash=code;
+  connect();
 }
 function connect(){
-  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+code);
+  ws=OFF?OFF.connect():new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+code);
   ws.onopen=()=>ws.send(JSON.stringify({t:"join",name,id:sessionStorage["bw:"+code]}));
   ws.onmessage=e=>{
     const m=JSON.parse(e.data);
@@ -183,6 +203,10 @@ function connect(){
     else{
       if(m.catalog)catalog=m.catalog;if(m.langs)langs=m.langs;if(m.limits)limits=m.limits;
       if(m.phase==="reveal"&&m.nextAt)revealMs=Math.max(1,m.nextAt-m.now);
+      // Show the results when a game you played ends; each player leaves them with Back to lobby.
+      if(m.phase==="end"&&(prevPhase==="q"||prevPhase==="reveal"))viewResults=true;
+      if(m.phase==="q"||m.phase==="reveal")viewResults=false;
+      prevPhase=m.phase;
       S=m;off=m.now-Date.now();render();
     }
   };
@@ -193,7 +217,12 @@ const set=s=>send({t:"set",s});
 $("#create").onclick=()=>go(Array.from({length:5},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.random()*31|0]).join(""));
 $("#join").onclick=()=>go($("#code").value);
 $("#start").onclick=$("#again").onclick=()=>send({t:"start"});
-$("#tolobby").onclick=()=>send({t:"lobby"});
+$("#solo").onclick=()=>go("SOLO");
+$("#tolobby").onclick=()=>{viewResults=false;if(S.host===me&&S.phase==="end")send({t:"lobby"});render()};
+$("#exit").onclick=()=>{
+  left=true;send({t:"leave"});delete sessionStorage["bw:"+code];
+  setTimeout(()=>{try{ws.close()}catch{}if(!OFF)history.replaceState(null,"",location.pathname);location.reload()},150);
+};
 $("#copy").onclick=async()=>{const u=location.origin+"/#"+code;try{await navigator.clipboard.writeText(u);$("#copy").textContent="Link copied"}catch{prompt("Copy this link:",u)}};
 
 // Lobby controls (only the host's are enabled; the server ignores everyone else's).
@@ -237,11 +266,15 @@ const langNames=s=>s.langs.map(l=>langs[l]).join(" + ");
 function render(){
   if(S.round!==lastRound){picked=null;lastRound=S.round}
   const ph=S.phase,s=S.settings,host=S.host===me,hostName=S.players.find(p=>p.id===S.host)?.name||"the host";
-  if(ph==="lobby"){
+  if(viewResults&&S.results&&(ph==="end"||ph==="lobby")){
+    show("end");renderEnd(host,hostName);
+  }else if(ph==="lobby"||ph==="end"){
+    // The host returning to the lobby opens the settings again for everyone.
+    if(host&&ph==="end")send({t:"lobby"});
     show("lobby");$("#rc").textContent=code;
     $("#lh").textContent=host?"You're the host. Send your friends the invite link, choose the settings, then start.":`Waiting for ${hostName} (host) to start the game. Settings update live.`;
     $("#pl").innerHTML=S.players.map(p=>`<li><span>${esc(p.name)}${p.id===me?" (you)":""}</span><small>${p.id===S.host?"host":""}</small></li>`).join("")+`<li><small>${S.players.length} of ${limits?.players||10} players</small></li>`;
-    $("#set").disabled=!host;
+    $("#set").disabled=!host||ph!=="lobby";
     if(catalog&&!$("#s-langs-list").children.length)
       $("#s-langs-list").innerHTML=Object.entries(langs).map(([id,n])=>`<label><input type="checkbox" value="${esc(id)}"> ${esc(n)}<span class="n">${(catalog[id]||[]).reduce((a,c)=>a+c.n,0)} words</span></label>`).join("");
     $("#s-langs-list").querySelectorAll("input").forEach(i=>i.checked=s.langs.includes(i.value));
@@ -264,9 +297,7 @@ function render(){
     n.classList.toggle("warn",S.poolSize<s.rounds);
     $("#start").hidden=!host;
     $("#start").disabled=!S.poolSize;
-    $("#start").textContent=S.players.length<2?"Start (solo practice)":`Start game with ${S.players.length} players`;
-  }else if(ph==="end"){
-    show("end");renderEnd(host,hostName);
+    $("#start").textContent=OFF?"Start":S.players.length<2?"Start (solo practice)":`Start game with ${S.players.length} players`;
   }else{
     show("game");
     $("#rd").textContent="Word "+S.round+" of "+S.total;
@@ -294,7 +325,7 @@ function render(){
 
 function ranks(ps){return ps.map((p,i)=>ps.findIndex(q=>q.score===p.score)+1)}
 function renderEnd(host,hostName){
-  const H=S.history||[],ps=byScore(S.players),rk=ranks(ps),s=S.settings;
+  const R=S.results,H=R.history,ps=byScore(R.players),rk=ranks(ps),s=R.settings;
   $("#res").textContent=ps.length===1?`Your score: ${ps[0].score}`:ps[0].score===ps[1].score?"It's a draw":(ps[0].id===me?"You win!":ps[0].name+" wins");
   $("#sub").textContent=`${langNames(s)} · answers in ${langs[s.ans]} · ${s.time} s per word · ${H.length} words`;
   const qh=H.map((_,i)=>`<th class="c">Q${i+1}</th>`).join("");
@@ -304,12 +335,12 @@ function renderEnd(host,hostName){
     `<tr class="key"><td></td><td>Answer</td><td></td>${H.map(h=>`<td class="c">${L[h.correct]}</td>`).join("")}</tr></tbody>`;
   $("#vt").innerHTML=`<thead><tr><th>#</th><th>Word</th><th>Answer</th><th>Meaning · example</th><th>Etymology</th></tr></thead><tbody>`+
     H.map((h,i)=>`<tr><td>${i+1}</td><td class="w">${esc(h.w)}${h.r?`<small>${esc(h.r)}</small>`:""}<small>${esc(h.cat)}</small></td><td class="a">${L[h.correct]}</td><td class="m">${esc(h.meaning)}${h.ex?`<small class="exs">${hl(h.ex)}</small>`:""}</td><td class="e">${esc(h.ety)}</td></tr>`).join("")+`</tbody>`;
-  $("#again").hidden=$("#tolobby").hidden=!host;
-  $("#wh").textContent=host?"":`Waiting for ${hostName} (host) to start another game.`;
+  $("#again").hidden=!host||S.phase!=="end";
+  $("#wh").textContent=OFF||host?"":S.phase==="lobby"?`${hostName} (host) is back in the lobby choosing the next game.`:`${hostName} is the host and can start another game.`;
 }
 
 function resultsText(){
-  const H=S.history||[],ps=byScore(S.players),rk=ranks(ps),s=S.settings,T="\t";
+  const R=S.results,H=R.history,ps=byScore(R.players),rk=ranks(ps),s=R.settings,T="\t";
   const lines=[`Bookworm results · ${langNames(s)} · answers in ${langs[s.ans]} · ${new Date().toLocaleDateString()}`,"","Leaderboard",
     ["#","Player","Score",...H.map((_,i)=>"Q"+(i+1))].join(T),
     ...ps.map((p,j)=>[rk[j],p.name,p.score,...H.map(h=>{const k=h.picks[p.id];return k==null?"-":L[k]})].join(T)),
