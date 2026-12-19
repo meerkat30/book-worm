@@ -1,0 +1,42 @@
+import { EN } from "./en.js";
+import { ZH } from "./zh.js";
+import { JA } from "./ja.js";
+
+// Languages for the quiz word and for the answer options.
+export const LANGS = { en: "English", zh: "繁體中文", ja: "日本語" };
+
+// Difficulty / category lists per quiz language. The first `def` entry is the default.
+export const CATS = {
+  en: [
+    { id: "t1", label: "Tier 1 · Upper-intermediate" },
+    { id: "t2", label: "Tier 2 · Advanced" },
+    { id: "t3", label: "Tier 3 · Proficient", def: true },
+    { id: "t4", label: "Tier 4 · GRE" },
+    { id: "t5", label: "Tier 5 · Rare and obscure" },
+  ],
+  zh: [{ id: "idiom", label: "成語 Idioms", def: true }],
+  ja: [
+    { id: "n5", label: "N5" },
+    { id: "n4", label: "N4" },
+    { id: "n3", label: "N3", def: true },
+    { id: "n2", label: "N2" },
+    { id: "n1", label: "N1" },
+    { id: "n0", label: "Beyond N1" },
+    { id: "slang", label: "Slang スラング" },
+    { id: "ono", label: "Onomatopoeia 擬音語・擬態語" },
+  ],
+};
+
+// Every entry: { w word, r reading, lang, cat, pos, m: { en, zh, ja } meanings, ety }
+export const WORDS = [
+  ...EN.map(([w, tier, pos, en, zh, ja, ety]) => ({ w, r: "", lang: "en", cat: "t" + tier, pos, m: { en, zh, ja }, ety })),
+  ...ZH.map(([w, en, zh, ja, ety]) => ({ w, r: "", lang: "zh", cat: "idiom", pos: "idiom", m: { en, zh, ja }, ety })),
+  ...JA.map(([w, r, cat, pos, en, zh, ja, ety]) => ({ w, r, lang: "ja", cat, pos, m: { en, zh, ja }, ety })),
+];
+
+// What the lobby shows: categories with labels and word counts.
+export const CATALOG = Object.fromEntries(Object.entries(CATS).map(([lang, cats]) => [
+  lang, cats.map((c) => ({ id: c.id, label: c.label, n: WORDS.filter((w) => w.lang === lang && w.cat === c.id).length })),
+]));
+export const defaultCat = (lang) => (CATS[lang].find((c) => c.def) || CATS[lang][0]).id;
+export const catLabel = (lang, id) => CATS[lang]?.find((c) => c.id === id)?.label || id;

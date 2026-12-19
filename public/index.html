@@ -3,73 +3,160 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bookworm</title>
 <style>
-:root{--paper:#e9edf3;--card:#fff;--ink:#101b33;--mut:#66708a;--line:#cfd6e3;--blue:#2447f0;--ok:#16915f;--bad:#d1453b}
-@media(prefers-color-scheme:dark){:root{--paper:#0f1424;--card:#182038;--ink:#eef1fa;--mut:#9aa5c4;--line:#2b3556;--blue:#6f8bff;--ok:#3fcf8e;--bad:#ff7a70}}
+:root{--paper:#e9edf3;--card:#fff;--ink:#101b33;--mut:#66708a;--line:#cfd6e3;--blue:#2447f0;--ok:#16915f;--bad:#d1453b;--warn:#a46200}
+@media(prefers-color-scheme:dark){:root{--paper:#0f1424;--card:#182038;--ink:#eef1fa;--mut:#9aa5c4;--line:#2b3556;--blue:#6f8bff;--ok:#3fcf8e;--bad:#ff7a70;--warn:#f0b35a}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
-main{width:100%;max-width:460px}
-h1,h2{font-family:Georgia,"Times New Roman",serif;margin:0 0 8px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI","Noto Sans JP","Noto Sans TC",sans-serif;min-height:100vh;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+main{width:100%;max-width:480px}
+main.wide{max-width:1000px}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0 0 8px}
 h1{font-size:40px;letter-spacing:-.5px}
-.m{color:var(--mut);margin:0 0 20px}
-input,button{font:inherit;border-radius:10px;border:1.5px solid var(--line);padding:12px 14px;background:var(--card);color:var(--ink);width:100%}
+h3{font-size:20px;margin-top:22px}
+.m{color:var(--mut);margin:0 0 16px}
+input,button,select{font:inherit;border-radius:10px;border:1.5px solid var(--line);padding:12px 14px;background:var(--card);color:var(--ink);width:100%}
 input{margin-bottom:10px}
 button{cursor:pointer;font-weight:600;margin-bottom:10px}
-button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 button.p{background:var(--blue);border-color:var(--blue);color:#fff}
 button:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:10px}.row input{margin:0}.row button{width:auto;margin:0}
-.sb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.pl{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
-.pl.me{border-color:var(--blue)}
-.pl b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
-.pl small{color:var(--mut)}.pl small.g{color:var(--ok);font-weight:700}
-.word{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:26px 16px 18px;text-align:center;margin-bottom:12px}
-.word h2{font-size:44px;margin:0}
-.word p{margin:4px 0 14px;color:var(--mut);font-style:italic}
+.note{background:var(--card);border:1.5px solid var(--line);border-left:5px solid var(--warn);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:14px;color:var(--mut)}
+.note b{color:var(--ink)}
+.note p{margin:4px 0}
+/* lobby */
+ul{list-style:none;padding:0;margin:0 0 14px}
+#pl li{padding:8px 12px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;margin-bottom:6px;display:flex;justify-content:space-between}
+#pl small{color:var(--mut)}
+fieldset{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px 4px;margin:0 0 14px;background:var(--card)}
+legend{font-weight:700;padding:0 6px}
+.f{margin-bottom:12px}
+.f>span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.f small{color:var(--mut);display:block;margin-top:4px}
+.f input[type=range]{padding:0;border:0;margin:6px 0 0;accent-color:var(--blue)}
+.f input[type=number]{margin:0;width:110px}
+.dd{position:relative}
+.dd summary{list-style:none;border:1.5px solid var(--line);border-radius:10px;padding:12px 34px 12px 14px;cursor:pointer;background:var(--card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd summary::-webkit-details-marker{display:none}
+.dd summary::after{content:"▾";position:absolute;right:14px;top:12px;color:var(--mut)}
+.dd[open] summary::after{content:"▴"}
+.dd .list{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 8px 24px #0003}
+.dd label{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;cursor:pointer}
+.dd label:hover{background:var(--paper)}
+.dd input{width:auto;margin:0;accent-color:var(--blue)}
+.dd .n{margin-left:auto;color:var(--mut);font-size:13px}
+.sw{display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:12px;font-weight:600;font-size:14px}
+.sw input{appearance:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;margin:0;padding:0;border:0;cursor:pointer;flex:none;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--blue)}.sw input:checked::after{left:21px}
+fieldset:disabled .dd summary,fieldset:disabled .sw{cursor:default;opacity:.75}
+.warn{color:var(--warn)!important}
+/* game */
+.top{display:flex;justify-content:space-between;color:var(--mut);margin-bottom:8px}
+.word{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:20px 16px 18px;text-align:center;margin-bottom:12px}
+.word h2{font-size:42px;margin:0;overflow-wrap:anywhere}
+.word .rd{margin:0;color:var(--mut);font-size:18px}
+.word .ps{margin:4px 0 14px;color:var(--mut);font-style:italic}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.3px;padding:2px 10px;border-radius:20px;background:var(--paper);color:var(--mut);margin-bottom:8px}
 .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--blue);width:100%}
-#opts button{text-align:left;font-weight:500}
+.bar.next i{background:var(--ok)}
+#opts button{text-align:left;font-weight:500;display:flex;gap:10px;align-items:flex-start}
+#opts .lt{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--paper);color:var(--mut)}
+#opts .tx{flex:1}
+#opts .who{display:block;margin-top:6px}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:12px;background:var(--paper);margin:2px 4px 0 0}
 #opts button.sel{border-color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
-#opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
-#opts button.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--card))}
-.top{display:flex;justify-content:space-between;color:var(--mut);margin-bottom:8px}
-ul{list-style:none;padding:0;margin:0 0 16px}li{padding:10px 12px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;margin-bottom:8px}
+#opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card));opacity:1}
+#opts button.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--card));opacity:1}
+#opts button:disabled{opacity:1}
+#opts button.dim{opacity:.6}
+.sb{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:6px}
+.pl{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl.me{border-color:var(--blue)}
+.pl b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.pl small{color:var(--mut)}.pl small.g{color:var(--ok);font-weight:700}
+/* end */
+.tw{overflow-x:auto;background:var(--card);border:1.5px solid var(--line);border-radius:12px;margin-bottom:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+#lb td.c,#lb th.c{text-align:center;padding:7px 6px;font-weight:700}
+#lb td.ok{color:var(--ok)}#lb td.bad{color:var(--bad)}#lb td.na{color:var(--mut)}
+#lb td.num{font-variant-numeric:tabular-nums;font-weight:700}
+#lb tr.key td{background:var(--paper);color:var(--mut)}
+#lb tr.me td:nth-child(2){color:var(--blue);font-weight:700}
+#vt td.w{font-weight:700;white-space:nowrap}
+#vt td.w small{display:block;font-weight:400;color:var(--mut)}
+#vt td.a{text-align:center;font-weight:700;color:var(--ok)}
+#vt td.e{color:var(--mut);min-width:240px}
+#vt td.m{min-width:160px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.actions button{width:auto;flex:1 1 160px}
 </style></head><body><main>
 
 <section id="home">
 <h1>Bookworm</h1>
-<p class="m">Two players, ten hard words. A correct answer scores more the faster you give it.</p>
-<input id="name" placeholder="Your name" maxlength="12" autocomplete="nickname">
+<p class="m">A live vocabulary race for up to 10 players. A correct answer scores more the faster you give it.</p>
+<div class="note" role="note">
+<b>Privacy</b>
+<p>Your name and answers go to this game's server (hosted by Cloudflare) so the other players can see them. They're kept in memory only while the room is in use and are erased when everyone leaves. Nothing is saved to a database, and there are no accounts, ads or tracking.</p>
+<p>Anyone with the room code or invite link can join and see names, so use a nickname, not your full name, and don't type personal details. This browser remembers your name for next time. As the host, Cloudflare handles technical data such as IP addresses to run the site.</p>
+</div>
+<input id="name" placeholder="Nickname" maxlength="12" autocomplete="nickname">
 <button id="create" class="p">Create room</button>
 <div class="row"><input id="code" placeholder="Room code" maxlength="6" autocapitalize="characters"><button id="join">Join</button></div>
 </section>
 
 <section id="lobby" hidden>
 <h2>Room <span id="rc"></span></h2>
-<p class="m">Send your friend the invite link. The game starts when you both are here.</p>
+<p class="m" id="lh"></p>
 <button id="copy">Copy invite link</button>
 <ul id="pl"></ul>
+<fieldset id="set">
+<legend>Game settings</legend>
+<label class="f"><span>Quiz language</span><select id="s-lang"></select></label>
+<div class="f"><span id="s-cats-l">Difficulty (choose one or more)</span>
+<details class="dd" id="s-cats"><summary id="s-cats-sum" aria-labelledby="s-cats-l s-cats-sum"></summary><div class="list" id="s-cats-list"></div></details></div>
+<label class="f"><span>Answers shown in</span><select id="s-ans"></select></label>
+<label class="sw"><input type="checkbox" id="s-show" role="switch"> Show difficulty during the quiz</label>
+<label class="f"><span>Time per word: <b id="s-time-v"></b></span><input type="range" id="s-time" min="5" max="30" step="1"></label>
+<label class="f"><span>Number of rounds</span><input type="number" id="s-rounds" min="3" max="30" inputmode="numeric"><small id="s-rounds-n"></small></label>
+<label class="f"><span>Pause after each answer</span><select id="s-pause"></select><small>Shows who answered what, then counts down to the next word.</small></label>
+</fieldset>
 <button id="start" class="p">Start game</button>
 </section>
 
 <section id="game" hidden>
 <div class="top"><span id="rd"></span><span id="st"></span></div>
-<div class="sb" id="sb"></div>
-<div class="word"><h2 id="w"></h2><p id="pos"></p><div class="bar"><i id="bar"></i></div></div>
+<div class="word"><span class="tag" id="cat" hidden></span><h2 id="w"></h2><p class="rd" id="rdg"></p><p class="ps" id="pos"></p><div class="bar" id="barw"><i id="bar"></i></div></div>
 <div id="opts"></div>
+<div class="sb" id="sb"></div>
 </section>
 
 <section id="end" hidden>
 <h2 id="res"></h2>
-<div class="sb" id="fs" style="margin-top:14px"></div>
+<p class="m" id="sub"></p>
+<h3>Leaderboard</h3>
+<div class="tw"><table id="lb"></table></div>
+<h3>Words in this game</h3>
+<div class="tw"><table id="vt"></table></div>
+<div class="actions">
+<button id="cp">Copy results</button>
 <button id="again" class="p">Play again</button>
+<button id="tolobby">Change settings</button>
+</div>
+<p class="m" id="wh"></p>
 </section>
 
 </main>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const L="ABCD", LANG_TAG={en:"en",zh:"zh-Hant",ja:"ja"};
+const POS={adj:"adjective",v:"verb",n:"noun",adv:"adverb",exp:"expression",idiom:"idiom · 成語"};
+const PAUSE_NAMES={0.25:"Short (¼ of the time)",0.5:"Medium (½ of the time)",0.75:"Long (¾ of the time)",1:"Full (same as the time)"};
 let ws,me,S,off=0,code="",name="",picked=null,lastRound=-1,left=false;
-const show=id=>["home","lobby","game","end"].forEach(k=>$("#"+k).hidden=k!==id);
+let catalog=null,langs={en:"English",zh:"繁體中文",ja:"日本語"},limits=null,catLang=null,pauseFor=null,revealMs=1;
+const show=id=>{["home","lobby","game","end"].forEach(k=>$("#"+k).hidden=k!==id);$("main").classList.toggle("wide",id==="end")};
 $("#name").value=localStorage.bwName||"";
 if(location.hash.length>1)$("#code").value=location.hash.slice(1).toUpperCase();
 
@@ -85,49 +172,144 @@ function connect(){
   ws.onmessage=e=>{
     const m=JSON.parse(e.data);
     if(m.t==="hello"){me=m.id;sessionStorage["bw:"+code]=m.id}
-    else if(m.t==="full"){left=true;alert("That room already has two players.");location.hash="";location.reload()}
-    else{S=m;off=m.now-Date.now();render()}
+    else if(m.t==="full"||m.t==="busy"){left=true;alert(m.t==="full"?"That room already has 10 players.":"That room is in the middle of a game. Try again when it ends.");location.hash="";location.reload()}
+    else{
+      if(m.catalog)catalog=m.catalog;if(m.langs)langs=m.langs;if(m.limits)limits=m.limits;
+      if(m.phase==="reveal"&&m.nextAt)revealMs=Math.max(1,m.nextAt-m.now);
+      S=m;off=m.now-Date.now();render();
+    }
   };
   ws.onclose=()=>{if(!left)setTimeout(connect,1500)};
 }
 const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
+const set=s=>send({t:"set",s});
 $("#create").onclick=()=>go(Array.from({length:5},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.random()*31|0]).join(""));
 $("#join").onclick=()=>go($("#code").value);
 $("#start").onclick=$("#again").onclick=()=>send({t:"start"});
-$("#copy").onclick=async()=>{try{await navigator.clipboard.writeText(location.origin+"/#"+code);$("#copy").textContent="Link copied"}catch{prompt("Copy this link:",location.origin+"/#"+code)}};
+$("#tolobby").onclick=()=>send({t:"lobby"});
+$("#copy").onclick=async()=>{const u=location.origin+"/#"+code;try{await navigator.clipboard.writeText(u);$("#copy").textContent="Link copied"}catch{prompt("Copy this link:",u)}};
+
+// Lobby controls (only the host's are enabled; the server ignores everyone else's).
+$("#s-lang").onchange=e=>set({lang:e.target.value});
+$("#s-ans").onchange=e=>set({ans:e.target.value});
+$("#s-show").onchange=e=>set({showCat:e.target.checked});
+$("#s-time").oninput=e=>{$("#s-time-v").textContent=e.target.value+" s";fillPause(+e.target.value)};
+$("#s-time").onchange=e=>set({time:+e.target.value});
+$("#s-rounds").onchange=e=>set({rounds:+e.target.value});
+$("#s-pause").onchange=e=>set({pause:+e.target.value});
+$("#s-cats-list").onchange=e=>{
+  const on=[...$("#s-cats-list").querySelectorAll("input:checked")].map(i=>i.value);
+  if(!on.length){e.target.checked=true;return}
+  set({cats:on});
+};
+document.addEventListener("click",e=>{const d=$("#s-cats");if(d.open&&!d.contains(e.target))d.open=false});
+const opts=(sel,items,val)=>{const el=$(sel),h=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}el.value=val};
+function fillPause(time){
+  if(pauseFor===time)return;pauseFor=time;
+  const ps=limits?.pauses||[0.25,0.5,0.75,1],min=(limits?.minPause||2000)/1000;
+  opts("#s-pause",ps.map(p=>[p,`${PAUSE_NAMES[p]||p+"×"}: ${Math.max(min,time*p).toFixed(1).replace(/\.0$/,"")} s`]),S.settings.pause);
+}
 $("#opts").onclick=e=>{
   const b=e.target.closest("button");
   if(!b||S.phase!=="q"||picked!==null)return;
   picked=+b.dataset.i;send({t:"answer",i:picked});render();
 };
-const card=(p,extra)=>`<div class="pl ${p.id===me?"me":""}">${esc(p.name)}${p.online?"":" (away)"}<b>${p.score}</b><small class="${extra&&extra[0]==="+"?"g":""}">${extra||"&nbsp;"}</small></div>`;
+const card=(p,extra,cls="")=>`<div class="pl ${p.id===me?"me":""}" title="${esc(p.name)}">${esc(p.name)}${p.online?"":" (away)"}<b>${p.score}</b><small class="${cls}">${extra||"&nbsp;"}</small></div>`;
+const byScore=ps=>[...ps].sort((a,b)=>b.score-a.score);
+const catsOf=s=>(catalog?.[s.lang]||[]).filter(c=>s.cats.includes(c.id)).map(c=>c.label);
 
 function render(){
   if(S.round!==lastRound){picked=null;lastRound=S.round}
-  const ph=S.phase;
+  const ph=S.phase,s=S.settings,host=S.host===me,hostName=S.players.find(p=>p.id===S.host)?.name||"the host";
   if(ph==="lobby"){
     show("lobby");$("#rc").textContent=code;
-    $("#pl").innerHTML=S.players.map(p=>`<li>${esc(p.name)}${p.id===me?" (you)":""}</li>`).join("");
-    $("#start").disabled=S.players.length<2;
-    $("#start").textContent=S.players.length<2?"Waiting for your friend":"Start game";
+    $("#lh").textContent=host?"You're the host. Send your friends the invite link, choose the settings, then start.":`Waiting for ${hostName} (host) to start the game. Settings update live.`;
+    $("#pl").innerHTML=S.players.map(p=>`<li><span>${esc(p.name)}${p.id===me?" (you)":""}</span><small>${p.id===S.host?"host":""}</small></li>`).join("")+`<li><small>${S.players.length} of ${limits?.players||10} players</small></li>`;
+    $("#set").disabled=!host;
+    opts("#s-lang",Object.entries(langs),s.lang);
+    opts("#s-ans",Object.entries(langs),s.ans);
+    if(catLang!==s.lang&&catalog){
+      catLang=s.lang;
+      $("#s-cats-list").innerHTML=catalog[s.lang].map(c=>`<label><input type="checkbox" value="${esc(c.id)}"> ${esc(c.label)}<span class="n">${c.n} words</span></label>`).join("");
+    }
+    $("#s-cats-list").querySelectorAll("input").forEach(i=>i.checked=s.cats.includes(i.value));
+    $("#s-cats-sum").textContent=catsOf(s).join(", ")||"Choose…";
+    $("#s-show").checked=s.showCat;
+    if(document.activeElement!==$("#s-time")){$("#s-time").value=s.time;$("#s-time-v").textContent=s.time+" s"}
+    if(limits){$("#s-time").min=limits.time[0];$("#s-time").max=limits.time[1];$("#s-rounds").min=limits.rounds[0];$("#s-rounds").max=limits.rounds[1]}
+    if(document.activeElement!==$("#s-rounds"))$("#s-rounds").value=s.rounds;
+    fillPause(s.time);$("#s-pause").value=s.pause;
+    const n=$("#s-rounds-n");
+    n.textContent=S.poolSize<s.rounds?`Only ${S.poolSize} words in this selection, so the game will have ${S.poolSize} rounds.`:`${S.poolSize} words in this selection.`;
+    n.classList.toggle("warn",S.poolSize<s.rounds);
+    $("#start").hidden=!host;
+    $("#start").disabled=!S.poolSize;
+    $("#start").textContent=S.players.length<2?"Start (solo practice)":`Start game with ${S.players.length} players`;
   }else if(ph==="end"){
-    show("end");
-    const ps=[...S.players].sort((a,b)=>b.score-a.score);
-    $("#res").textContent=ps.length>1&&ps[0].score===ps[1].score?"Draw":(ps[0].id===me?"You win":ps[0].name+" wins");
-    $("#fs").innerHTML=ps.map(p=>card(p,"")).join("");
+    show("end");renderEnd(host,hostName);
   }else{
     show("game");
     $("#rd").textContent="Word "+S.round+" of "+S.total;
-    $("#st").textContent=ph==="q"?(picked===null?"Pick a meaning":"Waiting for your friend"):"";
-    $("#sb").innerHTML=S.players.map(p=>card(p,ph==="reveal"?(p.gain?"+"+p.gain:"No points"):(p.answered?"Answered":""))).join("");
-    $("#w").textContent=S.word;$("#pos").textContent=S.pos==="adj"?"adjective":S.pos==="v"?"verb":"noun";
+    if(ph==="q")$("#st").textContent=picked===null?"Pick a meaning":"Waiting for the others";
+    $("#barw").classList.toggle("next",ph==="reveal");
+    $("#cat").hidden=!S.cat;$("#cat").textContent=S.cat||"";
+    $("#w").textContent=S.word;$("#w").lang=LANG_TAG[S.lang]||"";
+    $("#rdg").textContent=S.reading||"";$("#rdg").hidden=!S.reading;
+    $("#pos").textContent=POS[S.pos]||"";
+    $("#opts").lang=LANG_TAG[s.ans]||"";
+    const rv=ph==="reveal";
     $("#opts").innerHTML=S.options.map((o,i)=>{
-      let c=ph==="reveal"?(i===S.correct?"ok":i===picked?"bad":""):(i===picked?"sel":"");
-      return `<button data-i="${i}" class="${c}" ${ph==="reveal"||picked!==null?"disabled":""}>${esc(o)}</button>`}).join("");
+      const c=rv?(i===S.correct?"ok":i===picked?"bad":"dim"):(i===picked?"sel":"");
+      const who=rv?S.players.filter(p=>p.pick===i).map(p=>`<span class="chip">${esc(p.name)}</span>`).join(""):"";
+      return `<button data-i="${i}" class="${c}" ${rv||picked!==null?"disabled":""}><span class="lt">${L[i]}</span><span class="tx">${esc(o)}${who?`<span class="who">${who}</span>`:""}</span></button>`}).join("");
+    $("#sb").innerHTML=byScore(S.players).map(p=>rv
+      ?card(p,p.gain?"+"+p.gain:(p.pick===null?"No answer":"No points"),p.gain?"g":"")
+      :card(p,p.answered?"Answered ✓":(p.online?"Thinking…":"")) ).join("");
   }
 }
+
+function ranks(ps){return ps.map((p,i)=>ps.findIndex(q=>q.score===p.score)+1)}
+function renderEnd(host,hostName){
+  const H=S.history||[],ps=byScore(S.players),rk=ranks(ps),s=S.settings;
+  $("#res").textContent=ps.length===1?`Your score: ${ps[0].score}`:ps[0].score===ps[1].score?"It's a draw":(ps[0].id===me?"You win!":ps[0].name+" wins");
+  $("#sub").textContent=`${langs[s.lang]} · answers in ${langs[s.ans]} · ${s.time} s per word · ${H.length} words`;
+  const qh=H.map((_,i)=>`<th class="c">Q${i+1}</th>`).join("");
+  $("#lb").innerHTML=`<thead><tr><th>#</th><th>Player</th><th>Score</th>${qh}</tr></thead><tbody>`+
+    ps.map((p,j)=>`<tr class="${p.id===me?"me":""}"><td>${rk[j]}</td><td>${esc(p.name)}</td><td class="num">${p.score}</td>`+
+      H.map(h=>{const k=h.picks[p.id];return k==null?`<td class="c na" title="No answer">–</td>`:`<td class="c ${k===h.correct?"ok":"bad"}" title="${k===h.correct?"Correct":"Wrong"}">${L[k]}</td>`}).join("")+`</tr>`).join("")+
+    `<tr class="key"><td></td><td>Answer</td><td></td>${H.map(h=>`<td class="c">${L[h.correct]}</td>`).join("")}</tr></tbody>`;
+  $("#vt").innerHTML=`<thead><tr><th>#</th><th>Word</th><th>Answer</th><th>Meaning</th><th>Etymology</th></tr></thead><tbody>`+
+    H.map((h,i)=>`<tr><td>${i+1}</td><td class="w">${esc(h.w)}${h.r?`<small>${esc(h.r)}</small>`:""}<small>${esc(h.cat)}</small></td><td class="a">${L[h.correct]}</td><td class="m">${esc(h.meaning)}</td><td class="e">${esc(h.ety)}</td></tr>`).join("")+`</tbody>`;
+  $("#again").hidden=$("#tolobby").hidden=!host;
+  $("#wh").textContent=host?"":`Waiting for ${hostName} (host) to start another game.`;
+}
+
+function resultsText(){
+  const H=S.history||[],ps=byScore(S.players),rk=ranks(ps),s=S.settings,T="\t";
+  const lines=[`Bookworm results · ${langs[s.lang]} · answers in ${langs[s.ans]} · ${new Date().toLocaleDateString()}`,"","Leaderboard",
+    ["#","Player","Score",...H.map((_,i)=>"Q"+(i+1))].join(T),
+    ...ps.map((p,j)=>[rk[j],p.name,p.score,...H.map(h=>{const k=h.picks[p.id];return k==null?"-":L[k]})].join(T)),
+    ["","Answer","",...H.map(h=>L[h.correct])].join(T),"","Words",
+    ["#","Word","Reading","Answer","Meaning","Etymology"].join(T),
+    ...H.map((h,i)=>[i+1,h.w,h.r||"",L[h.correct],h.meaning,h.ety].join(T))];
+  return lines.join("\n");
+}
+$("#cp").onclick=async()=>{
+  const t=resultsText(),b=$("#cp");
+  try{await navigator.clipboard.writeText(t)}catch{
+    const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove();
+  }
+  b.textContent="Copied ✓";setTimeout(()=>b.textContent="Copy results",2000);
+};
+
 (function tick(){
-  if(S&&S.phase==="q")$("#bar").style.width=Math.max(0,100*(S.deadline-(Date.now()+off))/S.ms)+"%";
+  if(S&&S.phase==="q"){
+    $("#bar").style.width=Math.max(0,100*(S.deadline-(Date.now()+off))/(S.settings.time*1000))+"%";
+  }else if(S&&S.phase==="reveal"){
+    const left=Math.max(0,S.nextAt-(Date.now()+off));
+    $("#bar").style.width=100*left/revealMs+"%";
+    $("#st").textContent=(S.round>=S.total?"Results in ":"Next word in ")+Math.ceil(left/1000)+" s";
+  }
   requestAnimationFrame(tick);
 })();
 </script></body></html>

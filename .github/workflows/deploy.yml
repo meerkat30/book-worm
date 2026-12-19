@@ -13,8 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Check word list
-        run: node scripts/check-words.mjs
+      - name: Check word lists
+        run: node scripts/check-data.mjs
       - name: Deploy to Cloudflare
         uses: cloudflare/wrangler-action@v3
         with:
