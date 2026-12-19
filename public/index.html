@@ -39,7 +39,7 @@ legend{font-weight:700;padding:0 6px}
 .dd summary::-webkit-details-marker{display:none}
 .dd summary::after{content:"▾";position:absolute;right:14px;top:12px;color:var(--mut)}
 .dd[open] summary::after{content:"▴"}
-.dd .list{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 8px 24px #0003}
+.dd .list{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 8px 24px #0003;max-height:60vh;overflow-y:auto}
 .dd label{display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;cursor:pointer}
 .dd label:hover{background:var(--paper)}
 .dd input{width:auto;margin:0;accent-color:var(--blue)}
@@ -91,6 +91,10 @@ tr:last-child td{border-bottom:0}
 #vt td.a{text-align:center;font-weight:700;color:var(--ok)}
 #vt td.e{color:var(--mut);min-width:240px}
 #vt td.m{min-width:160px}
+#vt small.exs{display:block;margin-top:4px;color:var(--mut);font-style:italic}
+.ex{margin:-6px 0 14px;font-size:16px}
+.ex b,.exs b{color:var(--blue)}
+.dd .grp{font-size:12px;font-weight:700;color:var(--mut);padding:8px 8px 2px;text-transform:uppercase;letter-spacing:.4px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.actions button{width:auto;flex:1 1 160px}
 </style></head><body><main>
 
@@ -114,11 +118,13 @@ tr:last-child td{border-bottom:0}
 <ul id="pl"></ul>
 <fieldset id="set">
 <legend>Game settings</legend>
-<label class="f"><span>Quiz language</span><select id="s-lang"></select></label>
+<div class="f"><span id="s-langs-l">Quiz languages (choose one or more)</span>
+<details class="dd" id="s-langs"><summary id="s-langs-sum" aria-labelledby="s-langs-l s-langs-sum"></summary><div class="list" id="s-langs-list"></div></details></div>
 <div class="f"><span id="s-cats-l">Difficulty (choose one or more)</span>
 <details class="dd" id="s-cats"><summary id="s-cats-sum" aria-labelledby="s-cats-l s-cats-sum"></summary><div class="list" id="s-cats-list"></div></details></div>
 <label class="f"><span>Answers shown in</span><select id="s-ans"></select></label>
 <label class="sw"><input type="checkbox" id="s-show" role="switch"> Show difficulty during the quiz</label>
+<label class="sw"><input type="checkbox" id="s-ex" role="switch"> Show an example sentence with each word</label>
 <label class="f"><span>Time per word: <b id="s-time-v"></b></span><input type="range" id="s-time" min="5" max="30" step="1"></label>
 <label class="f"><span>Number of rounds</span><input type="number" id="s-rounds" min="3" max="30" inputmode="numeric"><small id="s-rounds-n"></small></label>
 <label class="f"><span>Pause after each answer</span><select id="s-pause"></select><small>Shows who answered what, then counts down to the next word.</small></label>
@@ -128,8 +134,9 @@ tr:last-child td{border-bottom:0}
 
 <section id="game" hidden>
 <div class="top"><span id="rd"></span><span id="st"></span></div>
-<div class="word"><span class="tag" id="cat" hidden></span><h2 id="w"></h2><p class="rd" id="rdg"></p><p class="ps" id="pos"></p><div class="bar" id="barw"><i id="bar"></i></div></div>
+<div class="word"><span class="tag" id="cat" hidden></span><h2 id="w"></h2><p class="rd" id="rdg"></p><p class="ps" id="pos"></p><p class="ex" id="ex" hidden></p><div class="bar" id="barw"><i id="bar"></i></div></div>
 <div id="opts"></div>
+<button id="skip" hidden>Skip wait</button>
 <div class="sb" id="sb"></div>
 </section>
 
@@ -155,7 +162,7 @@ const L="ABCD", LANG_TAG={en:"en",zh:"zh-Hant",ja:"ja"};
 const POS={adj:"adjective",v:"verb",n:"noun",adv:"adverb",exp:"expression",idiom:"idiom · 成語"};
 const PAUSE_NAMES={0.25:"Short (¼ of the time)",0.5:"Medium (½ of the time)",0.75:"Long (¾ of the time)",1:"Full (same as the time)"};
 let ws,me,S,off=0,code="",name="",picked=null,lastRound=-1,left=false;
-let catalog=null,langs={en:"English",zh:"繁體中文",ja:"日本語"},limits=null,catLang=null,pauseFor=null,revealMs=1;
+let catalog=null,langs={en:"English",zh:"繁體中文",ja:"日本語"},limits=null,catKey=null,pauseFor=null,revealMs=1;
 const show=id=>{["home","lobby","game","end"].forEach(k=>$("#"+k).hidden=k!==id);$("main").classList.toggle("wide",id==="end")};
 $("#name").value=localStorage.bwName||"";
 if(location.hash.length>1)$("#code").value=location.hash.slice(1).toUpperCase();
@@ -190,7 +197,14 @@ $("#tolobby").onclick=()=>send({t:"lobby"});
 $("#copy").onclick=async()=>{const u=location.origin+"/#"+code;try{await navigator.clipboard.writeText(u);$("#copy").textContent="Link copied"}catch{prompt("Copy this link:",u)}};
 
 // Lobby controls (only the host's are enabled; the server ignores everyone else's).
-$("#s-lang").onchange=e=>set({lang:e.target.value});
+$("#s-langs-list").onchange=e=>{
+  const on=[...$("#s-langs-list").querySelectorAll("input:checked")].map(i=>i.value);
+  if(!on.length){e.target.checked=true;return}
+  set({langs:on});
+};
+$("#s-ex").onchange=e=>set({example:e.target.checked});
+$("#skip").onclick=()=>send({t:"skip"});
+const hl=s=>esc(s).replace(/\[([^\]]+)\]/g,"<b>$1</b>");
 $("#s-ans").onchange=e=>set({ans:e.target.value});
 $("#s-show").onchange=e=>set({showCat:e.target.checked});
 $("#s-time").oninput=e=>{$("#s-time-v").textContent=e.target.value+" s";fillPause(+e.target.value)};
@@ -198,11 +212,12 @@ $("#s-time").onchange=e=>set({time:+e.target.value});
 $("#s-rounds").onchange=e=>set({rounds:+e.target.value});
 $("#s-pause").onchange=e=>set({pause:+e.target.value});
 $("#s-cats-list").onchange=e=>{
-  const on=[...$("#s-cats-list").querySelectorAll("input:checked")].map(i=>i.value);
-  if(!on.length){e.target.checked=true;return}
-  set({cats:on});
+  const i=e.target,list=$("#s-cats-list");
+  // Each chosen language keeps at least one difficulty (untick the language to drop it).
+  if(!i.checked&&!list.querySelector(`input[data-lang="${i.dataset.lang}"]:checked`)){i.checked=true;return}
+  set({cats:[...list.querySelectorAll("input:checked")].map(x=>x.value)});
 };
-document.addEventListener("click",e=>{const d=$("#s-cats");if(d.open&&!d.contains(e.target))d.open=false});
+document.addEventListener("click",e=>{for(const d of document.querySelectorAll("details.dd"))if(d.open&&!d.contains(e.target))d.open=false});
 const opts=(sel,items,val)=>{const el=$(sel),h=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}el.value=val};
 function fillPause(time){
   if(pauseFor===time)return;pauseFor=time;
@@ -216,7 +231,8 @@ $("#opts").onclick=e=>{
 };
 const card=(p,extra,cls="")=>`<div class="pl ${p.id===me?"me":""}" title="${esc(p.name)}">${esc(p.name)}${p.online?"":" (away)"}<b>${p.score}</b><small class="${cls}">${extra||"&nbsp;"}</small></div>`;
 const byScore=ps=>[...ps].sort((a,b)=>b.score-a.score);
-const catsOf=s=>(catalog?.[s.lang]||[]).filter(c=>s.cats.includes(c.id)).map(c=>c.label);
+const catsOf=s=>s.langs.flatMap(l=>(catalog?.[l]||[]).filter(c=>s.cats.includes(c.id)).map(c=>c.label));
+const langNames=s=>s.langs.map(l=>langs[l]).join(" + ");
 
 function render(){
   if(S.round!==lastRound){picked=null;lastRound=S.round}
@@ -226,15 +242,19 @@ function render(){
     $("#lh").textContent=host?"You're the host. Send your friends the invite link, choose the settings, then start.":`Waiting for ${hostName} (host) to start the game. Settings update live.`;
     $("#pl").innerHTML=S.players.map(p=>`<li><span>${esc(p.name)}${p.id===me?" (you)":""}</span><small>${p.id===S.host?"host":""}</small></li>`).join("")+`<li><small>${S.players.length} of ${limits?.players||10} players</small></li>`;
     $("#set").disabled=!host;
-    opts("#s-lang",Object.entries(langs),s.lang);
+    if(catalog&&!$("#s-langs-list").children.length)
+      $("#s-langs-list").innerHTML=Object.entries(langs).map(([id,n])=>`<label><input type="checkbox" value="${esc(id)}"> ${esc(n)}<span class="n">${(catalog[id]||[]).reduce((a,c)=>a+c.n,0)} words</span></label>`).join("");
+    $("#s-langs-list").querySelectorAll("input").forEach(i=>i.checked=s.langs.includes(i.value));
+    $("#s-langs-sum").textContent=langNames(s);
     opts("#s-ans",Object.entries(langs),s.ans);
-    if(catLang!==s.lang&&catalog){
-      catLang=s.lang;
-      $("#s-cats-list").innerHTML=catalog[s.lang].map(c=>`<label><input type="checkbox" value="${esc(c.id)}"> ${esc(c.label)}<span class="n">${c.n} words</span></label>`).join("");
+    if(catKey!==s.langs.join()&&catalog){
+      catKey=s.langs.join();
+      $("#s-cats-list").innerHTML=s.langs.map(l=>(s.langs.length>1?`<div class="grp">${esc(langs[l])}</div>`:"")+
+        catalog[l].map(c=>`<label><input type="checkbox" value="${esc(c.id)}" data-lang="${esc(l)}"> ${esc(c.label)}<span class="n">${c.n} words</span></label>`).join("")).join("");
     }
     $("#s-cats-list").querySelectorAll("input").forEach(i=>i.checked=s.cats.includes(i.value));
     $("#s-cats-sum").textContent=catsOf(s).join(", ")||"Choose…";
-    $("#s-show").checked=s.showCat;
+    $("#s-show").checked=s.showCat;$("#s-ex").checked=s.example;
     if(document.activeElement!==$("#s-time")){$("#s-time").value=s.time;$("#s-time-v").textContent=s.time+" s"}
     if(limits){$("#s-time").min=limits.time[0];$("#s-time").max=limits.time[1];$("#s-rounds").min=limits.rounds[0];$("#s-rounds").max=limits.rounds[1]}
     if(document.activeElement!==$("#s-rounds"))$("#s-rounds").value=s.rounds;
@@ -256,6 +276,10 @@ function render(){
     $("#w").textContent=S.word;$("#w").lang=LANG_TAG[S.lang]||"";
     $("#rdg").textContent=S.reading||"";$("#rdg").hidden=!S.reading;
     $("#pos").textContent=POS[S.pos]||"";
+    $("#ex").hidden=!S.ex;$("#ex").innerHTML=S.ex?hl(S.ex):"";$("#ex").lang=LANG_TAG[S.lang]||"";
+    const on=S.players.filter(p=>p.online),ready=on.filter(p=>p.skip).length,mine=S.players.find(p=>p.id===me)?.skip;
+    $("#skip").hidden=ph!=="reveal"||S.round>=S.total;$("#skip").disabled=!!mine;
+    $("#skip").textContent=mine?`Waiting for the others to skip (${ready}/${on.length})`:`Skip wait${on.length>1?` (${ready}/${on.length} ready)`:""}`;
     $("#opts").lang=LANG_TAG[s.ans]||"";
     const rv=ph==="reveal";
     $("#opts").innerHTML=S.options.map((o,i)=>{
@@ -272,26 +296,26 @@ function ranks(ps){return ps.map((p,i)=>ps.findIndex(q=>q.score===p.score)+1)}
 function renderEnd(host,hostName){
   const H=S.history||[],ps=byScore(S.players),rk=ranks(ps),s=S.settings;
   $("#res").textContent=ps.length===1?`Your score: ${ps[0].score}`:ps[0].score===ps[1].score?"It's a draw":(ps[0].id===me?"You win!":ps[0].name+" wins");
-  $("#sub").textContent=`${langs[s.lang]} · answers in ${langs[s.ans]} · ${s.time} s per word · ${H.length} words`;
+  $("#sub").textContent=`${langNames(s)} · answers in ${langs[s.ans]} · ${s.time} s per word · ${H.length} words`;
   const qh=H.map((_,i)=>`<th class="c">Q${i+1}</th>`).join("");
   $("#lb").innerHTML=`<thead><tr><th>#</th><th>Player</th><th>Score</th>${qh}</tr></thead><tbody>`+
     ps.map((p,j)=>`<tr class="${p.id===me?"me":""}"><td>${rk[j]}</td><td>${esc(p.name)}</td><td class="num">${p.score}</td>`+
       H.map(h=>{const k=h.picks[p.id];return k==null?`<td class="c na" title="No answer">–</td>`:`<td class="c ${k===h.correct?"ok":"bad"}" title="${k===h.correct?"Correct":"Wrong"}">${L[k]}</td>`}).join("")+`</tr>`).join("")+
     `<tr class="key"><td></td><td>Answer</td><td></td>${H.map(h=>`<td class="c">${L[h.correct]}</td>`).join("")}</tr></tbody>`;
-  $("#vt").innerHTML=`<thead><tr><th>#</th><th>Word</th><th>Answer</th><th>Meaning</th><th>Etymology</th></tr></thead><tbody>`+
-    H.map((h,i)=>`<tr><td>${i+1}</td><td class="w">${esc(h.w)}${h.r?`<small>${esc(h.r)}</small>`:""}<small>${esc(h.cat)}</small></td><td class="a">${L[h.correct]}</td><td class="m">${esc(h.meaning)}</td><td class="e">${esc(h.ety)}</td></tr>`).join("")+`</tbody>`;
+  $("#vt").innerHTML=`<thead><tr><th>#</th><th>Word</th><th>Answer</th><th>Meaning · example</th><th>Etymology</th></tr></thead><tbody>`+
+    H.map((h,i)=>`<tr><td>${i+1}</td><td class="w">${esc(h.w)}${h.r?`<small>${esc(h.r)}</small>`:""}<small>${esc(h.cat)}</small></td><td class="a">${L[h.correct]}</td><td class="m">${esc(h.meaning)}${h.ex?`<small class="exs">${hl(h.ex)}</small>`:""}</td><td class="e">${esc(h.ety)}</td></tr>`).join("")+`</tbody>`;
   $("#again").hidden=$("#tolobby").hidden=!host;
   $("#wh").textContent=host?"":`Waiting for ${hostName} (host) to start another game.`;
 }
 
 function resultsText(){
   const H=S.history||[],ps=byScore(S.players),rk=ranks(ps),s=S.settings,T="\t";
-  const lines=[`Bookworm results · ${langs[s.lang]} · answers in ${langs[s.ans]} · ${new Date().toLocaleDateString()}`,"","Leaderboard",
+  const lines=[`Bookworm results · ${langNames(s)} · answers in ${langs[s.ans]} · ${new Date().toLocaleDateString()}`,"","Leaderboard",
     ["#","Player","Score",...H.map((_,i)=>"Q"+(i+1))].join(T),
     ...ps.map((p,j)=>[rk[j],p.name,p.score,...H.map(h=>{const k=h.picks[p.id];return k==null?"-":L[k]})].join(T)),
     ["","Answer","",...H.map(h=>L[h.correct])].join(T),"","Words",
-    ["#","Word","Reading","Answer","Meaning","Etymology"].join(T),
-    ...H.map((h,i)=>[i+1,h.w,h.r||"",L[h.correct],h.meaning,h.ety].join(T))];
+    ["#","Word","Reading","Answer","Meaning","Example","Etymology"].join(T),
+    ...H.map((h,i)=>[i+1,h.w,h.r||"",L[h.correct],h.meaning,(h.ex||"").replace(/[\[\]]/g,""),h.ety].join(T))];
   return lines.join("\n");
 }
 $("#cp").onclick=async()=>{

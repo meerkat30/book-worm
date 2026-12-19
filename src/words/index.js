@@ -1,6 +1,7 @@
 import { EN } from "./en.js";
 import { ZH } from "./zh.js";
 import { JA } from "./ja.js";
+import { EXAMPLES } from "./examples.js";
 
 // Languages for the quiz word and for the answer options.
 export const LANGS = { en: "English", zh: "繁體中文", ja: "日本語" };
@@ -27,12 +28,12 @@ export const CATS = {
   ],
 };
 
-// Every entry: { w word, r reading, lang, cat, pos, m: { en, zh, ja } meanings, ety }
+// Every entry: { w word, r reading, lang, cat, pos, m: { en, zh, ja } meanings, ety, ex example sentence }
 export const WORDS = [
   ...EN.map(([w, tier, pos, en, zh, ja, ety]) => ({ w, r: "", lang: "en", cat: "t" + tier, pos, m: { en, zh, ja }, ety })),
   ...ZH.map(([w, en, zh, ja, ety]) => ({ w, r: "", lang: "zh", cat: "idiom", pos: "idiom", m: { en, zh, ja }, ety })),
   ...JA.map(([w, r, cat, pos, en, zh, ja, ety]) => ({ w, r, lang: "ja", cat, pos, m: { en, zh, ja }, ety })),
-];
+].map((w) => ({ ...w, ex: EXAMPLES[w.lang]?.[w.w] || "" }));
 
 // What the lobby shows: categories with labels and word counts.
 export const CATALOG = Object.fromEntries(Object.entries(CATS).map(([lang, cats]) => [

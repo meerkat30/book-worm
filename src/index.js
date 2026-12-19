@@ -5,7 +5,7 @@ const TIME = [5, 30];          // seconds per word: min, max
 const ROUNDS = [3, 30];        // words per game: min, max
 const PAUSES = [0.25, 0.5, 0.75, 1]; // pause after the reveal, as a share of the time per word
 const MIN_PAUSE_MS = 2000;     // never shorter than this, so people can read the reveal
-const DEFAULTS = { lang: "en", cats: [defaultCat("en")], ans: "en", showCat: true, time: 10, rounds: 10, pause: 0.5 };
+const DEFAULTS = { langs: ["en"], cats: [defaultCat("en")], ans: "en", showCat: true, example: false, time: 10, rounds: 10, pause: 0.5 };
 
 const shuf = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const clamp = (v, [lo, hi], d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, Math.round(+v))) : d);
@@ -18,22 +18,31 @@ export class Room {
     clearTimeout(this.timer);
     this.players = new Map(); this.host = null; this.phase = "lobby";
     this.round = 0; this.total = 0; this.q = null; this.deck = []; this.history = [];
-    this.settings = { ...DEFAULTS, cats: [...DEFAULTS.cats] };
+    this.settings = { ...DEFAULTS, langs: [...DEFAULTS.langs], cats: [...DEFAULTS.cats] };
   }
 
-  pool(s = this.settings) { return WORDS.filter((w) => w.lang === s.lang && s.cats.includes(w.cat)); }
+  pool(s = this.settings) { return WORDS.filter((w) => s.langs.includes(w.lang) && s.cats.includes(w.cat)); }
   online() { return [...this.players.values()].filter((p) => p.ws); }
   fixHost() { if (!this.players.get(this.host)?.ws) this.host = this.online()[0]?.id ?? null; }
 
   setSettings(n) {
     const s = { ...this.settings };
-    if (n.lang in LANGS && n.lang !== s.lang) { s.lang = n.lang; s.cats = [defaultCat(n.lang)]; }
+    // Quiz languages (one or more) and their categories. Every chosen language keeps at least
+    // one category: a newly added language starts with its default one.
+    if (Array.isArray(n.langs)) {
+      const ok = Object.keys(LANGS).filter((l) => n.langs.includes(l));
+      if (ok.length) s.langs = ok;
+    }
+    const catsOf = (l) => CATS[l].map((c) => c.id);
     if (Array.isArray(n.cats)) {
-      const ok = [...new Set(n.cats)].filter((c) => CATS[s.lang].some((x) => x.id === c));
+      const ok = [...new Set(n.cats)].filter((c) => s.langs.some((l) => catsOf(l).includes(c)));
       if (ok.length) s.cats = ok;
     }
+    s.cats = s.cats.filter((c) => s.langs.some((l) => catsOf(l).includes(c)));
+    for (const l of s.langs) if (!s.cats.some((c) => catsOf(l).includes(c))) s.cats.push(defaultCat(l));
     if (n.ans in LANGS) s.ans = n.ans;
     if ("showCat" in n) s.showCat = !!n.showCat;
+    if ("example" in n) s.example = !!n.example;
     if ("time" in n) s.time = clamp(n.time, TIME, s.time);
     if ("rounds" in n) s.rounds = clamp(n.rounds, ROUNDS, s.rounds);
     if (PAUSES.includes(+n.pause)) s.pause = +n.pause;
@@ -73,6 +82,10 @@ export class Room {
         const ms = this.settings.time * 1000;
         me.gain = m.i === this.q.correct ? 100 + Math.round(100 * Math.max(0, this.deadline - Date.now()) / ms) : 0;
         this.send(); this.check();
+      } else if (m.t === "skip" && this.phase === "reveal" && !me.skip) {
+        // Skip the wait only once every connected player has pressed Skip.
+        me.skip = true;
+        if (this.online().every((p) => p.skip)) { clearTimeout(this.timer); this.next(); } else this.send();
       }
     });
     ws.addEventListener("close", () => {
@@ -81,6 +94,7 @@ export class Room {
       if (this.phase === "lobby") this.players.delete(me.id);
       if (!this.online().length) return this.reset();
       this.fixHost();
+      if (this.phase === "reveal" && this.online().every((p) => p.skip)) { clearTimeout(this.timer); return this.next(); }
       this.send(); this.check();
     });
     return new Response(null, { status: 101, webSocket: client });
@@ -126,9 +140,9 @@ export class Room {
     clearTimeout(this.timer);
     if (this.phase !== "q") return;
     const { w, options, correct } = this.q;
-    for (const p of this.players.values()) p.score += p.gain;
+    for (const p of this.players.values()) { p.score += p.gain; p.skip = false; }
     this.history.push({
-      w: w.w, r: w.r, cat: catLabel(w.lang, w.cat), options, correct, meaning: options[correct], ety: w.ety,
+      w: w.w, r: w.r, cat: catLabel(w.lang, w.cat), options, correct, meaning: options[correct], ety: w.ety, ex: w.ex,
       picks: Object.fromEntries([...this.players.values()].map((p) => [p.id, p.pick])),
     });
     const pause = Math.max(MIN_PAUSE_MS, this.settings.time * 1000 * this.settings.pause);
@@ -145,11 +159,11 @@ export class Room {
       limits: ph === "lobby" ? { time: TIME, rounds: ROUNDS, pauses: PAUSES, minPause: MIN_PAUSE_MS, players: MAX_PLAYERS } : undefined,
       poolSize: this.pool().length,
       round: this.round, total: this.total, deadline: this.deadline, nextAt: r ? this.nextAt : undefined,
-      word: q?.w.w, reading: q?.w.r, lang: q?.w.lang, pos: q?.w.pos, cat: q && s.showCat ? catLabel(q.w.lang, q.w.cat) : undefined,
+      word: q?.w.w, reading: q?.w.r, lang: q?.w.lang, pos: q?.w.pos, cat: q && s.showCat ? catLabel(q.w.lang, q.w.cat) : undefined, ex: q && s.example ? q.w.ex : undefined,
       options: q?.options, correct: r ? q.correct : undefined,
       players: [...this.players.values()].map((p) => ({
         id: p.id, name: p.name, score: p.score, online: !!p.ws, answered: p.pick !== null,
-        gain: r ? p.gain : undefined, pick: r ? p.pick : undefined,
+        gain: r ? p.gain : undefined, pick: r ? p.pick : undefined, skip: r ? !!p.skip : undefined,
       })),
       history: ph === "end" ? this.history : undefined,
     });

@@ -1,5 +1,6 @@
 // Runs before every deploy so a typo in the word lists can't break the live game.
 import { WORDS, CATS, LANGS } from "../src/words/index.js";
+import { EXAMPLES } from "../src/words/examples.js";
 
 const errors = [];
 const seen = new Set();
@@ -15,6 +16,12 @@ WORDS.forEach((w, i) => {
   seen.add(key);
   // The meaning in the word's own language must not give the word away.
   if (w.m[w.lang]?.toLowerCase().includes(w.w.toLowerCase())) errors.push(`${at}: its ${w.lang} meaning contains the word`);
+  // Example sentence: exactly one [marked] part, containing the word or its stem.
+  const marks = (w.ex || "").match(/\[[^\]]+\]/g) || [];
+  const stem = w.lang === "en" ? w.w.slice(0, Math.max(3, w.w.length - 2)) : w.w.length > 1 ? w.w.slice(0, -1) : w.w;
+  if (!w.ex) errors.push(`${at}: missing example sentence`);
+  else if (marks.length !== 1) errors.push(`${at}: example needs exactly one [marked] word`);
+  else if (!marks[0].toLowerCase().includes(stem.toLowerCase())) errors.push(`${at}: example's [marked] part doesn't contain "${stem}"`);
 });
 
 // Every category needs words, and each quiz language needs at least 4 different meanings
@@ -26,6 +33,9 @@ for (const [lang, cats] of Object.entries(CATS)) {
     if (n < 4) errors.push(`${lang} words: only ${n} different ${a} meanings (need 4)`);
   }
 }
+
+for (const [lang, ex] of Object.entries(EXAMPLES)) for (const k of Object.keys(ex))
+  if (!WORDS.some((w) => w.lang === lang && w.w === k)) errors.push(`example for unknown ${lang} word "${k}"`);
 
 if (errors.length) {
   console.error("Word list problems:\n- " + errors.join("\n- "));
