@@ -19,6 +19,7 @@ export const CATS = {
     { id: "i1", label: "常用成語 · Common idioms", def: true },
     { id: "i2", label: "進階成語 · Intermediate idioms" },
     { id: "i3", label: "艱深成語 · Advanced idioms" },
+    { id: "i4", label: "冷僻成語 · Rare idioms" },
   ],
   ja: [
     { id: "n5", label: "N5" },

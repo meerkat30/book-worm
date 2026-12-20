@@ -88,13 +88,22 @@ tr:last-child td{border-bottom:0}
 #lb tr.key td{background:var(--paper);color:var(--mut)}
 #lb tr.me td:nth-child(2){color:var(--blue);font-weight:700}
 #vt td.w{font-weight:700;white-space:nowrap}
+#vt th label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#vt th input{width:auto;margin:0;accent-color:var(--blue)}
+#vt td.off{opacity:.45}#vt th.off{opacity:.7}
+#vt td.r{white-space:nowrap;color:var(--mut)}
+#vt td.x{min-width:200px}
 #vt td.w small{display:block;font-weight:400;color:var(--mut)}
 #vt td.a{text-align:center;font-weight:700;color:var(--ok)}
 #vt td.e{color:var(--mut);min-width:240px}
 #vt td.m{min-width:160px}
+#vt td.x b{color:var(--blue)}
 #vt small.exs{display:block;margin-top:4px;color:var(--mut);font-style:italic}
 .ex{margin:-6px 0 14px;font-size:16px}
 .ex b,.exs b{color:var(--blue)}
+.ddbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 6px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ddbar small{color:var(--mut);font-size:12px}
+.ddbar button{width:auto;margin:0;padding:4px 10px;font-size:13px}
 .dd .grp{font-size:12px;font-weight:700;color:var(--mut);padding:8px 8px 2px;text-transform:uppercase;letter-spacing:.4px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.actions button{width:auto;flex:1 1 160px}
 /* The offline download shows .offline parts and hides .online parts (see scripts/build-offline.mjs). */
@@ -113,7 +122,8 @@ button.quiet{background:transparent;color:var(--mut)}
 #pl button.kick{width:auto;margin:0;padding:2px 10px;font-size:13px;font-weight:600;color:var(--bad);background:transparent}
 #pl li{align-items:center}
 .go{display:flex;gap:10px}.go button{flex:1 1 0;min-width:0;padding:6px 10px;min-height:54px;line-height:1.25}
-.go #copy small{display:block;font-weight:500;color:var(--mut);font-size:13px}
+.go #copy small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.go #copy .big{font-size:17px}
 .top{align-items:center;gap:10px}
 .top #rd{flex:1}
 #quit{width:auto;margin:0;padding:4px 12px;font-size:14px}
@@ -121,7 +131,7 @@ button.quiet{background:transparent;color:var(--mut)}
 .word .ex.big{font-size:22px;margin:4px 0 14px}
 #opts .sub{display:block;font-size:13px;color:var(--mut)}
 .pl.out{opacity:.55}
-.hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:22px;margin-bottom:8px}
+.hrow{flex-wrap:wrap;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:22px;margin-bottom:8px}
 .hrow h3{margin:0}.hrow button{width:auto;margin:0;padding:8px 14px}
 </style></head><body><main>
 
@@ -156,7 +166,7 @@ button.quiet{background:transparent;color:var(--mut)}
 <div class="f"><span id="s-langs-l">Quiz languages (choose one or more)</span>
 <details class="dd" id="s-langs"><summary id="s-langs-sum" aria-labelledby="s-langs-l s-langs-sum"></summary><div class="list" id="s-langs-list"></div></details></div>
 <div class="f"><span id="s-cats-l">Difficulty (choose one or more)</span>
-<details class="dd" id="s-cats"><summary id="s-cats-sum" aria-labelledby="s-cats-l s-cats-sum"></summary><div class="list" id="s-cats-list"></div></details></div>
+<details class="dd" id="s-cats"><summary id="s-cats-sum" aria-labelledby="s-cats-l s-cats-sum"></summary><div class="list"><div class="ddbar"><small>Applied when this menu closes.</small><button type="button" id="s-none">Unselect all</button></div><div id="s-cats-list"></div></div></details></div>
 <label class="f" id="s-ans-f"><span id="s-ans-l">Answers shown in</span><select id="s-ans"></select></label>
 <label class="sw" id="s-ex-f"><input type="checkbox" id="s-ex" role="switch"> <span id="s-ex-l">Sample sentence during quiz</span></label>
 <label class="f"><span>Time per word: <b id="s-time-v"></b></span><input type="range" id="s-time" min="5" max="30" step="1"></label>
@@ -170,16 +180,16 @@ button.quiet{background:transparent;color:var(--mut)}
 </details>
 </fieldset>
 <ul id="pl" class="online"></ul>
-<div class="go"><button id="copy" class="online"><span id="copyt">Copy invite link</span><small>Room <b id="rc"></b></small></button><button id="start" class="p">Start game</button></div>
+<div class="go"><button id="copy" class="online"><span class="big">Room Code: <b id="rc"></b></span><small id="copyt">Tap to copy the invite link</small></button><button id="start" class="p">Start game</button></div>
 <button id="exit" class="quiet"><span class="online">Exit room</span><span class="offline">Back to start</span></button>
 </section>
 
 <section id="game" hidden>
-<div class="top"><span id="rd"></span><span id="st"></span><button id="quit" class="quiet">Quit</button></div>
+<div class="top"><span id="rd"></span><span id="st"></span><button id="quit" class="quiet">Quit Game</button></div>
 <div class="word"><span class="tag" id="cat" hidden></span><h2 id="w"></h2><p class="rd" id="rdg"></p><p class="expl" id="expl" hidden></p><p class="ps" id="pos"></p><p class="ex" id="ex" hidden></p><div class="bar" id="barw"><i id="bar"></i></div></div>
 <div id="opts"></div>
 <button id="commit" class="p" hidden>Submit</button>
-<button id="skip" hidden>Skip wait</button>
+<button id="skip" class="p" hidden>Skip wait</button>
 <div class="sb" id="sb"></div>
 </section>
 
@@ -188,7 +198,8 @@ button.quiet{background:transparent;color:var(--mut)}
 <p class="m" id="sub"></p>
 <h3>Leaderboard</h3>
 <div class="tw"><table id="lb"></table></div>
-<div class="hrow"><h3>Words in this game</h3><button id="cp" title="Copies the words, meanings, examples and etymology for revision">Copy results</button></div>
+<div class="hrow"><h3>Words in this game</h3><button id="cp" title="Copies the ticked columns, for revision">Copy Word List to Clipboard</button></div>
+<p class="m" style="font-size:13px;margin:-2px 0 8px">Tick the columns to copy.</p>
 <div class="tw"><table id="vt"></table></div>
 <div class="actions">
 <button id="again" class="p">Play again</button>
@@ -199,11 +210,11 @@ button.quiet{background:transparent;color:var(--mut)}
 
 </main>
 <script>
-const VERSION="v1.0.0";
+const VERSION="v1.1.0";
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const L="ABCDEFG", LANG_TAG={en:"en",zh:"zh-Hant",ja:"ja"};
 const POS={adj:"adjective",v:"verb",n:"noun",adv:"adverb",exp:"expression",idiom:"idiom · 成語"};
-const PAUSE_NAMES={0.25:"Short (¼ of the time)",0.5:"Medium (½ of the time)",0.75:"Long (¾ of the time)",1:"Full (same as the time)"};
+const PAUSE_NAMES={0.125:"Short (⅛ of the time)",0.25:"Medium (¼ of the time)",0.375:"Long (⅜ of the time)",0.5:"Longest (½ of the time)"};
 const MODE_NAMES={meaning:"Pick an explanation",word:"Pick a word",fill:"Fill in the blank"};
 const MODE_HELP={
   meaning:"See a word, pick its explanation.",
@@ -267,7 +278,7 @@ $("#tolobby").onclick=()=>{viewResults=false;if(S.host===me&&S.phase==="end")sen
 $("#exit").onclick=()=>{send({t:"leave"});left=true;setTimeout(()=>home(),150)};
 $("#copy").onclick=async()=>{
   const u=location.origin+"/#"+code,t=$("#copyt");
-  try{await navigator.clipboard.writeText(u);t.textContent="Link copied ✓";setTimeout(()=>t.textContent="Copy invite link",2000)}catch{prompt("Copy this link:",u)}
+  try{await navigator.clipboard.writeText(u);t.textContent="Invite link copied ✓";setTimeout(()=>t.textContent="Tap to copy the invite link",2000)}catch{prompt("Copy this link:",u)}
 };
 $("#quit").onclick=()=>{
   const host=S.host===me;
@@ -297,19 +308,26 @@ $("#s-time").oninput=e=>{$("#s-time-v").textContent=e.target.value+" s";fillPaus
 $("#s-time").onchange=e=>set({time:+e.target.value});
 $("#s-rounds").onchange=e=>set({rounds:+e.target.value});
 $("#s-pause").onchange=e=>set({pause:+e.target.value});
-$("#s-cats-list").onchange=e=>{
-  const i=e.target,list=$("#s-cats-list");
-  // Each language in play keeps at least one difficulty (untick the language to drop it).
-  if(!i.checked&&!list.querySelector(`input[data-lang="${i.dataset.lang}"]:checked`)){i.checked=true;return}
+// Difficulty ticks stay in the menu while it's open and are sent when it closes, so "Unselect
+// all" can clear everything before picking again. A language left with none gets its default.
+const catBoxes=()=>[...$("#s-cats-list").querySelectorAll("input")];
+const catSummary=()=>{const on=catBoxes().filter(x=>x.checked).map(x=>x.parentNode.textContent.replace(/\d+ words$/,"").trim());$("#s-cats-sum").textContent=on.join(", ")||"Choose…"};
+function sendCats(){
+  const boxes=catBoxes();if(!boxes.length||!S||S.host!==me)return;
   // Difficulties of languages not shown right now are kept, for when they're shown again.
-  const shown=[...list.querySelectorAll("input")].map(x=>x.value);
-  set({cats:[...S.settings.cats.filter(c=>!shown.includes(c)),...list.querySelectorAll("input:checked")].map(x=>x.value||x)});
-};
-document.addEventListener("click",e=>{for(const d of document.querySelectorAll("details.dd"))if(d.open&&!d.contains(e.target))d.open=false});
+  const shown=boxes.map(x=>x.value);
+  const next=[...S.settings.cats.filter(c=>!shown.includes(c)),...boxes.filter(x=>x.checked).map(x=>x.value)];
+  if(next.join()!==S.settings.cats.join())set({cats:next});else render();
+}
+$("#s-cats-list").onchange=catSummary;
+$("#s-none").onclick=()=>{catBoxes().forEach(x=>x.checked=false);catSummary()};
+$("#s-cats").addEventListener("toggle",()=>{if(!$("#s-cats").open)sendCats()});
+// Capture phase: a menu closes (and sends its changes) before the click reaches Start.
+document.addEventListener("click",e=>{for(const d of document.querySelectorAll("details.dd"))if(d.open&&!d.contains(e.target)){d.open=false;if(d.id==="s-cats")sendCats()}},true);
 const opts=(sel,items,val)=>{const el=$(sel),h=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}el.value=val};
 function fillPause(time){
   if(pauseFor===time)return;pauseFor=time;
-  const ps=limits?.pauses||[0.25,0.5,0.75,1],min=(limits?.minPause||2000)/1000;
+  const ps=limits?.pauses||[0.125,0.25,0.375,0.5],min=(limits?.minPause||1000)/1000;
   opts("#s-pause",ps.map(p=>[p,`${PAUSE_NAMES[p]||p+"×"}: ${Math.max(min,time*p).toFixed(1).replace(/\.0$/,"")} s`]),S.settings.pause);
 }
 $("#opts").onclick=e=>{
@@ -369,8 +387,10 @@ function render(){
       $("#s-cats-list").innerHTML=vl.map(l=>(vl.length>1?`<div class="grp">${esc(langs[l])}</div>`:"")+
         catalog[l].map(c=>`<label><input type="checkbox" value="${esc(c.id)}" data-lang="${esc(l)}"> ${esc(c.label)}<span class="n">${c.n} words</span></label>`).join("")).join("");
     }
-    $("#s-cats-list").querySelectorAll("input").forEach(i=>i.checked=s.cats.includes(i.value));
-    $("#s-cats-sum").textContent=catsOf(s).join(", ")||"Choose…";
+    if(!(host&&$("#s-cats").open)){
+      catBoxes().forEach(i=>i.checked=s.cats.includes(i.value));
+      $("#s-cats-sum").textContent=catsOf(s).join(", ")||"Choose…";
+    }
     $("#s-show").checked=s.showCat;$("#s-ex").checked=s.example;$("#s-commit").checked=!!s.commit;
     const ol=limits?.opts||[2,7];
     opts("#s-opts",Array.from({length:ol[1]-ol[0]+1},(_,i)=>{const n=ol[0]+i;return[n,n+(n===4?" (default)":"")]}),s.opts||4);
@@ -409,7 +429,6 @@ function render(){
       return `<button data-i="${i}" class="${c}" ${rv||picked!==null?"disabled":""}><span class="lt">${L[i]}</span><span class="tx">${esc(o)}${sub}${who?`<span class="who">${who}</span>`:""}</span></button>`}).join("");
     $("#commit").hidden=!commit||rv;$("#commit").disabled=picked!==null||selected===null;
     $("#commit").textContent=picked!==null?"Submitted ✓":selected===null?"Select an option, then submit":`Submit ${L[selected]}`;
-    $("#quit").textContent=host&&!OFF?"End game":"Quit";
     $("#sb").innerHTML=byScore(S.players).map(p=>p.out?card(p,"Left the game"):rv
       ?card(p,p.gain?"+"+p.gain:(p.pick===null?"No answer":"No points"),p.gain?"g":"")
       :card(p,p.answered?"Answered ✓":(p.online?"Thinking…":"")) ).join("");
@@ -426,26 +445,45 @@ function renderEnd(host,hostName){
     ps.map((p,j)=>`<tr class="${p.id===me?"me":""}"><td>${rk[j]}</td><td>${esc(p.name)}</td><td class="num">${p.score}</td>`+
       H.map(h=>{const k=h.picks[p.id];return k==null?`<td class="c na" title="No answer">–</td>`:`<td class="c ${k===h.correct?"ok":"bad"}" title="${k===h.correct?"Correct":"Wrong"}">${L[k]}</td>`}).join("")+`</tr>`).join("")+
     `<tr class="key"><td></td><td>Answer</td><td></td>${H.map(h=>`<td class="c">${L[h.correct]}</td>`).join("")}</tr></tbody>`;
-  $("#vt").innerHTML=`<thead><tr><th>#</th><th>Word</th><th>Answer</th><th>Meaning · example</th><th>Etymology</th></tr></thead><tbody>`+
-    H.map((h,i)=>`<tr><td>${i+1}</td><td class="w">${esc(h.w)}${h.r?`<small>${esc(h.r)}</small>`:""}<small>${esc(h.cat)}</small></td><td class="a">${L[h.correct]}</td><td class="m">${esc(h.meaning)}${h.ex?`<small class="exs">${hl(h.ex)}</small>`:""}</td><td class="e">${esc(h.ety)}</td></tr>`).join("")+`</tbody>`;
+  const cs=wordCols(),on=copyCols();
+  $("#vt").innerHTML=`<thead><tr><th>#</th>${cs.map(c=>`<th class="${on.includes(c.id)?"":"off"}"><label><input type="checkbox" data-col="${c.id}" ${on.includes(c.id)?"checked":""}> ${c.name}</label></th>`).join("")}</tr></thead><tbody>`+
+    H.map((h,i)=>`<tr><td>${i+1}</td>${cs.map(c=>`<td class="${c.id} ${on.includes(c.id)?"":"off"}">${c.html(h)}</td>`).join("")}</tr>`).join("")+`</tbody>`;
+  $("#cp").disabled=!cs.some(c=>on.includes(c.id));
   $("#again").hidden=!host||S.phase!=="end";
   $("#wh").textContent=OFF||host?"":S.phase==="lobby"?`${hostName} (host) is back in the lobby choosing the next game.`:`${hostName} is the host and can start another game.`;
 }
 
+// Columns of the word table. Each has a tick box: the ticked ones are copied (remembered
+// in this browser). Reading only shows when a word has one.
+const COLS=[
+  {id:"w",name:"Word",html:h=>`${esc(h.w)}<small>${esc(h.cat)}</small>`,text:h=>h.w},
+  {id:"r",name:"Reading",html:h=>esc(h.r||""),text:h=>h.r},
+  {id:"a",name:"Answer",html:h=>L[h.correct],text:h=>L[h.correct]},
+  {id:"m",name:"Meaning",html:h=>esc(h.meaning),text:h=>h.meaning},
+  {id:"x",name:"Example",html:h=>h.ex?hl(h.ex):"",text:h=>(h.ex||"").replace(/[\[\]]/g,"")},
+  {id:"e",name:"Etymology",html:h=>esc(h.ety),text:h=>h.ety},
+];
+const wordCols=()=>COLS.filter(c=>c.id!=="r"||S.results.history.some(h=>h.r));
+const copyCols=()=>{try{const v=JSON.parse(localStorage.bwCols);if(Array.isArray(v))return v}catch{}return["w","r","m","x","e"]};
+$("#vt").onchange=e=>{
+  const id=e.target.dataset.col;if(!id)return;
+  const on=copyCols().filter(c=>c!==id);if(e.target.checked)on.push(id);
+  localStorage.bwCols=JSON.stringify(on);render();
+};
 // For revising: only the words of the game, not who answered what. Tab-separated, so it
 // pastes into a spreadsheet as columns.
 function resultsText(){
   const R=S.results,H=R.history,T="\t",clean=t=>String(t||"").replace(/[\t\n]+/g," ");
+  const cs=wordCols().filter(c=>copyCols().includes(c.id));
   return [`Bookworm word list · ${modeText(R.settings)} · ${new Date().toLocaleDateString()}`,"",
-    ["Word","Reading","Meaning","Example","Etymology"].join(T),
-    ...H.map(h=>[h.w,h.r,h.meaning,(h.ex||"").replace(/[\[\]]/g,""),h.ety].map(clean).join(T))].join("\n");
+    cs.map(c=>c.name).join(T),...H.map(h=>cs.map(c=>clean(c.text(h))).join(T))].join("\n");
 }
 $("#cp").onclick=async()=>{
   const t=resultsText(),b=$("#cp");
   try{await navigator.clipboard.writeText(t)}catch{
     const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove();
   }
-  b.textContent="Copied ✓";setTimeout(()=>b.textContent="Copy results",2000);
+  b.textContent="Copied ✓";setTimeout(()=>b.textContent="Copy Word List to Clipboard",2000);
 };
 
 (function tick(){

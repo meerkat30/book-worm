@@ -16,6 +16,11 @@ WORDS.forEach((w, i) => {
   seen.add(key);
   // The meaning in the word's own language must not give the word away.
   if (w.m[w.lang]?.toLowerCase().includes(w.w.toLowerCase())) errors.push(`${at}: its ${w.lang} meaning contains the word`);
+  // An idiom's explanations must not share a single character with it (that gives the answer away).
+  if (w.lang === "zh") for (const l of ["zh", "ja"]) {
+    const shared = [...new Set([...w.w].filter((c) => w.m[l].includes(c)))];
+    if (shared.length) errors.push(`${at}: its ${l} explanation shares "${shared.join("")}" with the idiom`);
+  }
   // Example sentence: exactly one [marked] part, containing the word or its stem.
   const marks = (w.ex || "").match(/\[[^\]]+\]/g) || [];
   const stem = w.lang === "en" ? w.w.slice(0, Math.max(3, w.w.length - 2)) : w.w.length > 1 ? w.w.slice(0, -1) : w.w;

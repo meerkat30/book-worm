@@ -6,13 +6,13 @@ import { WORDS, LANGS, CATS, CATALOG, defaultCat, catLabel } from "./words/index
 const TIME = [5, 30];          // seconds per word: min, max
 const ROUNDS = [3, 30];        // words per game: min, max
 const OPTS = [2, 7];           // answer options per question: min, max
-const PAUSES = [0.25, 0.5, 0.75, 1]; // pause after the reveal, as a share of the time per word
-const MIN_PAUSE_MS = 2000;     // never shorter than this, so people can read the reveal
+const PAUSES = [0.125, 0.25, 0.375, 0.5]; // pause after the reveal, as a share of the time per word
+const MIN_PAUSE_MS = 1000;     // never shorter than this, so people can read the reveal
 // Game modes: pick the meaning of a word, pick the word for a meaning, or fill in a blank.
 const MODES = ["meaning", "word", "fill"];
 const DEFAULTS = {
   mode: "meaning", langs: ["en"], cats: [defaultCat("en")], ans: "en", showCat: true, example: false,
-  time: 10, rounds: 10, pause: 0.5, opts: 4, commit: false,
+  time: 10, rounds: 10, pause: 0.25, opts: 4, commit: false,
 };
 
 const shuf = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
