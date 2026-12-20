@@ -6,19 +6,32 @@ Real-time vocabulary race for 1-10 players. Cloudflare Worker + Durable Object (
     npx wrangler deploy     # manual deploy (pushing to main deploys automatically)
 
 ## How a game works
-- Someone creates a room and shares the invite link. The first player in is the host; if they leave, the next player takes over.
-- The host picks the settings in the lobby: quiz languages and difficulties (one or more of each; words are mixed),
-  the language the answers are shown in, whether the difficulty and an example sentence are shown during the quiz, time per word (5-30 s), rounds (3-30) and the pause after each answer
-  (¼ to 1× the time per word, at least 2 s).
-- After each word, everyone sees who picked what and a countdown to the next word. When every connected player
-  presses Skip wait, the next word starts at once.
+- The landing page shows the version (`VERSION` in `public/index.html`; v1.0.0 is the first numbered release).
+- Someone creates a room and shares the invite link. The first player in is the host; if they leave, the next player
+  takes over. Between games the host can remove a player (they can rejoin with the link: it isn't a ban).
+- Three game modes:
+  - **Pick an explanation**: see a word, pick its meaning in the answer language.
+  - **Pick a word**: see an explanation in one of the quiz languages, pick the word; the answer language decides
+    which words are quizzed. The sample-sentence switch adds the word's sentence with a blank. If an explanation would
+    give the word away (a Chinese translation of a Japanese kanji word), the word's own-language explanation is used.
+  - **Fill in the blank**: see only a sample sentence with a blank, pick the missing word (same language).
+- The host picks the settings in the lobby: mode, languages and difficulties (one or more of each; words are mixed),
+  the answer language (adding a quiz language makes it the answer language), the sample sentence switch, time per
+  word (5-30 s) and rounds (3-30). Under More options: the pause after each answer (¼ to 1× the time per word, at
+  least 2 s), whether the word tier is shown, 2-7 answer options (default 4), and Select before commit (tap to
+  select, Submit to lock in; when time runs out a selected option counts, scoring 100 with no speed bonus).
+- After each word, everyone sees who picked what and a countdown to the next word. When every player still in the
+  game presses Skip wait, the next word starts at once.
+- Quit at the top of the game screen (with a confirm): the host's ends the game for everyone and returns to the lobby
+  without results; anyone else sits the rest out in the lobby view.
 - Everyone can go Back to lobby from the end screen when they're ready (the results stay put for the others); when
   the host goes back, the settings open up again. Exit room in the lobby frees your seat.
-- The end screen has a leaderboard with each player's A/B/C/D answer per question, a list of the words with the right
-  answer, meaning and etymology, and a button that copies it all (tab-separated, so it pastes into a spreadsheet).
+- The end screen has a leaderboard with each player's letter answer per question and a list of the words with the
+  right answer, meaning, example and etymology. Copy results copies only the word list (tab-separated, so it pastes
+  into a spreadsheet), for revision.
 
 ## Offline solo version
-The landing page links to `/bookworm-offline`, a single HTML file with the game and every word list inlined,
+Every deploy rebuilds it, so the download always matches the live version. The landing page links to `/bookworm-offline`, a single HTML file with the game and every word list inlined,
 for solo play without internet. `scripts/build-offline.mjs` builds it into `public/bookworm-offline.html`
 (git-ignored); wrangler runs that script before `wrangler dev` and `wrangler deploy` (`[build]` in wrangler.toml).
 The game logic lives in `src/game.js`, shared by the server (`src/index.js`) and the offline file.
@@ -27,4 +40,7 @@ The game logic lives in `src/game.js`, shared by the server (`src/index.js`) and
 `src/words/en.js`, `zh.js`, `ja.js`: each entry has meanings in English, Traditional Chinese and Japanese, plus an
 etymology in English. `src/words/examples.js` has one example sentence per word, in the word's own language, with
 the word in [brackets]. Categories are listed in `src/words/index.js`. `node scripts/check-data.mjs` checks the lists
-and runs before every deploy. JLPT levels are approximate: there has been no official JLPT word list since 2010.
+and runs before every deploy: every language needs at least 7 different meanings per answer language (the most
+options a question can have), Chinese idioms need pinyin, and a sample sentence must not show its word outside the
+blank. Chinese idioms come in three tiers (common, intermediate, advanced). JLPT levels are approximate: there has
+been no official JLPT word list since 2010.

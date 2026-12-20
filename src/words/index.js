@@ -15,7 +15,11 @@ export const CATS = {
     { id: "t4", label: "Tier 4 · GRE" },
     { id: "t5", label: "Tier 5 · Rare and obscure" },
   ],
-  zh: [{ id: "idiom", label: "成語 Idioms", def: true }],
+  zh: [
+    { id: "i1", label: "常用成語 · Common idioms", def: true },
+    { id: "i2", label: "進階成語 · Intermediate idioms" },
+    { id: "i3", label: "艱深成語 · Advanced idioms" },
+  ],
   ja: [
     { id: "n5", label: "N5" },
     { id: "n4", label: "N4" },
@@ -31,7 +35,7 @@ export const CATS = {
 // Every entry: { w word, r reading, lang, cat, pos, m: { en, zh, ja } meanings, ety, ex example sentence }
 export const WORDS = [
   ...EN.map(([w, tier, pos, en, zh, ja, ety]) => ({ w, r: "", lang: "en", cat: "t" + tier, pos, m: { en, zh, ja }, ety })),
-  ...ZH.map(([w, en, zh, ja, ety]) => ({ w, r: "", lang: "zh", cat: "idiom", pos: "idiom", m: { en, zh, ja }, ety })),
+  ...ZH.map(([w, tier, r, en, zh, ja, ety]) => ({ w, r, lang: "zh", cat: "i" + tier, pos: "idiom", m: { en, zh, ja }, ety })),
   ...JA.map(([w, r, cat, pos, en, zh, ja, ety]) => ({ w, r, lang: "ja", cat, pos, m: { en, zh, ja }, ety })),
 ].map((w) => ({ ...w, ex: EXAMPLES[w.lang]?.[w.w] || "" }));
 

@@ -19,18 +19,21 @@ WORDS.forEach((w, i) => {
   // Example sentence: exactly one [marked] part, containing the word or its stem.
   const marks = (w.ex || "").match(/\[[^\]]+\]/g) || [];
   const stem = w.lang === "en" ? w.w.slice(0, Math.max(3, w.w.length - 2)) : w.w.length > 1 ? w.w.slice(0, -1) : w.w;
+  if (w.lang === "zh" && !/^[a-z\u00c0-\u01ff\u0300-\u036f ]+$/i.test(w.r || "")) errors.push(`${at}: missing or odd pinyin "${w.r}"`);
   if (!w.ex) errors.push(`${at}: missing example sentence`);
   else if (marks.length !== 1) errors.push(`${at}: example needs exactly one [marked] word`);
   else if (!marks[0].toLowerCase().includes(stem.toLowerCase())) errors.push(`${at}: example's [marked] part doesn't contain "${stem}"`);
+  // Fill-in-the-blank: once the marked part is blanked out, the word must not show elsewhere.
+  else if (w.ex.replace(marks[0], "").toLowerCase().includes(stem.toLowerCase())) errors.push(`${at}: example still shows "${stem}" outside the [marked] part`);
 });
 
-// Every category needs words, and each quiz language needs at least 4 different meanings
-// in every answer language, or a question can't get 4 options.
+// Every category needs words, and each quiz language needs at least 7 different meanings
+// in every answer language, or a question can't get the maximum of 7 options.
 for (const [lang, cats] of Object.entries(CATS)) {
   for (const c of cats) if (!WORDS.some((w) => w.lang === lang && w.cat === c.id)) errors.push(`${lang}/${c.id}: no words`);
   for (const a of langs) {
     const n = new Set(WORDS.filter((w) => w.lang === lang).map((w) => w.m[a])).size;
-    if (n < 4) errors.push(`${lang} words: only ${n} different ${a} meanings (need 4)`);
+    if (n < 7) errors.push(`${lang} words: only ${n} different ${a} meanings (need 7)`);
   }
 }
 

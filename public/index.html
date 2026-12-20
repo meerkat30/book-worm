@@ -6,6 +6,7 @@
 :root{--paper:#e9edf3;--card:#fff;--ink:#101b33;--mut:#66708a;--line:#cfd6e3;--blue:#2447f0;--ok:#16915f;--bad:#d1453b;--warn:#a46200}
 @media(prefers-color-scheme:dark){:root{--paper:#0f1424;--card:#182038;--ink:#eef1fa;--mut:#9aa5c4;--line:#2b3556;--blue:#6f8bff;--ok:#3fcf8e;--bad:#ff7a70;--warn:#f0b35a}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI","Noto Sans JP","Noto Sans TC",sans-serif;min-height:100vh;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 main{width:100%;max-width:480px}
 main.wide{max-width:1000px}
@@ -29,7 +30,7 @@ ul{list-style:none;padding:0;margin:0 0 14px}
 #pl small{color:var(--mut)}
 fieldset{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px 4px;margin:0 0 14px;background:var(--card)}
 legend{font-weight:700;padding:0 6px}
-.f{margin-bottom:12px}
+.f{display:block;margin-bottom:12px}
 .f>span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 .f small{color:var(--mut);display:block;margin-top:4px}
 .f input[type=range]{padding:0;border:0;margin:6px 0 0;accent-color:var(--blue)}
@@ -104,10 +105,28 @@ body:not(.off) .offline{display:none!important}
 .dl a:hover{text-decoration:underline}
 .dl small{display:block;color:var(--mut);margin-top:4px}
 button.quiet{background:transparent;color:var(--mut)}
+.ver{font:600 13px/1 system-ui,sans-serif;color:var(--mut);vertical-align:middle;margin-left:6px;letter-spacing:0}
+.more{margin:0 0 12px}
+.more>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--blue);padding:4px 0 10px;list-style:none}
+.more>summary::-webkit-details-marker{display:none}
+.more>summary::before{content:"▸ "}.more[open]>summary::before{content:"▾ "}
+#pl button.kick{width:auto;margin:0;padding:2px 10px;font-size:13px;font-weight:600;color:var(--bad);background:transparent}
+#pl li{align-items:center}
+.go{display:flex;gap:10px}.go button{flex:1 1 0;min-width:0;padding:6px 10px;min-height:54px;line-height:1.25}
+.go #copy small{display:block;font-weight:500;color:var(--mut);font-size:13px}
+.top{align-items:center;gap:10px}
+.top #rd{flex:1}
+#quit{width:auto;margin:0;padding:4px 12px;font-size:14px}
+.word .expl{font-size:22px;margin:4px 0 12px;font-weight:600}
+.word .ex.big{font-size:22px;margin:4px 0 14px}
+#opts .sub{display:block;font-size:13px;color:var(--mut)}
+.pl.out{opacity:.55}
+.hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:22px;margin-bottom:8px}
+.hrow h3{margin:0}.hrow button{width:auto;margin:0;padding:8px 14px}
 </style></head><body><main>
 
 <section id="home">
-<h1>Bookworm</h1>
+<h1>Bookworm<span class="ver" id="ver"></span></h1>
 <p class="m online">A live vocabulary race for up to 10 players. A correct answer scores more the faster you give it.</p>
 <p class="m offline">Offline solo version. A correct answer scores more the faster you give it.</p>
 <div class="note offline" role="note"><b>Offline</b><p>Everything runs on this device: nothing is sent anywhere and nothing is saved. To play with friends, use the online version.</p></div>
@@ -127,31 +146,39 @@ button.quiet{background:transparent;color:var(--mut)}
 </section>
 
 <section id="lobby" hidden>
-<h2><span class="online">Room <span id="rc"></span></span><span class="offline">Solo practice</span></h2>
+<h2><span class="online">Lobby</span><span class="offline">Solo practice</span></h2>
 <p class="m online" id="lh"></p>
-<button id="copy" class="online">Copy invite link</button>
-<ul id="pl" class="online"></ul>
 <fieldset id="set">
 <legend>Game settings</legend>
+<label class="f"><span>Game mode</span><select id="s-mode">
+<option value="meaning">Pick an explanation</option><option value="word">Pick a word</option><option value="fill">Fill in the blank</option>
+</select><small id="s-mode-h"></small></label>
 <div class="f"><span id="s-langs-l">Quiz languages (choose one or more)</span>
 <details class="dd" id="s-langs"><summary id="s-langs-sum" aria-labelledby="s-langs-l s-langs-sum"></summary><div class="list" id="s-langs-list"></div></details></div>
 <div class="f"><span id="s-cats-l">Difficulty (choose one or more)</span>
 <details class="dd" id="s-cats"><summary id="s-cats-sum" aria-labelledby="s-cats-l s-cats-sum"></summary><div class="list" id="s-cats-list"></div></details></div>
-<label class="f"><span>Answers shown in</span><select id="s-ans"></select></label>
-<label class="sw"><input type="checkbox" id="s-show" role="switch"> Show difficulty during the quiz</label>
-<label class="sw"><input type="checkbox" id="s-ex" role="switch"> Show an example sentence with each word</label>
+<label class="f" id="s-ans-f"><span id="s-ans-l">Answers shown in</span><select id="s-ans"></select></label>
+<label class="sw" id="s-ex-f"><input type="checkbox" id="s-ex" role="switch"> <span id="s-ex-l">Sample sentence during quiz</span></label>
 <label class="f"><span>Time per word: <b id="s-time-v"></b></span><input type="range" id="s-time" min="5" max="30" step="1"></label>
 <label class="f"><span>Number of rounds</span><input type="number" id="s-rounds" min="3" max="30" inputmode="numeric"><small id="s-rounds-n"></small></label>
+<details class="more" id="more"><summary>More options</summary>
 <label class="f"><span>Pause after each answer</span><select id="s-pause"></select><small>Shows who answered what, then counts down to the next word.</small></label>
+<label class="f"><span>Answer options</span><select id="s-opts"></select></label>
+<label class="sw"><input type="checkbox" id="s-show" role="switch"> Show word tier during quiz</label>
+<label class="sw"><input type="checkbox" id="s-commit" role="switch"> Select before commit</label>
+<p class="m" style="font-size:13px;margin-top:-6px">With this on, tap an option to select it and press Submit to lock it in. If time runs out, your selected option still counts (without a speed bonus).</p>
+</details>
 </fieldset>
-<button id="start" class="p">Start game</button>
+<ul id="pl" class="online"></ul>
+<div class="go"><button id="copy" class="online"><span id="copyt">Copy invite link</span><small>Room <b id="rc"></b></small></button><button id="start" class="p">Start game</button></div>
 <button id="exit" class="quiet"><span class="online">Exit room</span><span class="offline">Back to start</span></button>
 </section>
 
 <section id="game" hidden>
-<div class="top"><span id="rd"></span><span id="st"></span></div>
-<div class="word"><span class="tag" id="cat" hidden></span><h2 id="w"></h2><p class="rd" id="rdg"></p><p class="ps" id="pos"></p><p class="ex" id="ex" hidden></p><div class="bar" id="barw"><i id="bar"></i></div></div>
+<div class="top"><span id="rd"></span><span id="st"></span><button id="quit" class="quiet">Quit</button></div>
+<div class="word"><span class="tag" id="cat" hidden></span><h2 id="w"></h2><p class="rd" id="rdg"></p><p class="expl" id="expl" hidden></p><p class="ps" id="pos"></p><p class="ex" id="ex" hidden></p><div class="bar" id="barw"><i id="bar"></i></div></div>
 <div id="opts"></div>
+<button id="commit" class="p" hidden>Submit</button>
 <button id="skip" hidden>Skip wait</button>
 <div class="sb" id="sb"></div>
 </section>
@@ -161,10 +188,9 @@ button.quiet{background:transparent;color:var(--mut)}
 <p class="m" id="sub"></p>
 <h3>Leaderboard</h3>
 <div class="tw"><table id="lb"></table></div>
-<h3>Words in this game</h3>
+<div class="hrow"><h3>Words in this game</h3><button id="cp" title="Copies the words, meanings, examples and etymology for revision">Copy results</button></div>
 <div class="tw"><table id="vt"></table></div>
 <div class="actions">
-<button id="cp">Copy results</button>
 <button id="again" class="p">Play again</button>
 <button id="tolobby">Back to lobby</button>
 </div>
@@ -173,14 +199,23 @@ button.quiet{background:transparent;color:var(--mut)}
 
 </main>
 <script>
+const VERSION="v1.0.0";
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const L="ABCD", LANG_TAG={en:"en",zh:"zh-Hant",ja:"ja"};
+const L="ABCDEFG", LANG_TAG={en:"en",zh:"zh-Hant",ja:"ja"};
 const POS={adj:"adjective",v:"verb",n:"noun",adv:"adverb",exp:"expression",idiom:"idiom · 成語"};
 const PAUSE_NAMES={0.25:"Short (¼ of the time)",0.5:"Medium (½ of the time)",0.75:"Long (¾ of the time)",1:"Full (same as the time)"};
-let ws,me,S,off=0,code="",name="",picked=null,lastRound=-1,left=false,prevPhase=null,viewResults=false;
+const MODE_NAMES={meaning:"Pick an explanation",word:"Pick a word",fill:"Fill in the blank"};
+const MODE_HELP={
+  meaning:"See a word, pick its explanation.",
+  word:"See an explanation, pick the word. The quiz languages set the explanation's language; the answer language sets the words.",
+  fill:"See a sample sentence with a blank, pick the missing word. Question and answers are in the same language.",
+};
+const PROMPT={meaning:"Pick the explanation",word:"Pick the word",fill:"Fill in the blank"};
+let ws,me,S,off=0,code="",name="",picked=null,selected=null,lastRound=-1,left=false,prevPhase=null,viewResults=false;
 // In the offline download, the game runs in this page instead of on the server.
 const OFF=window.BookwormOffline||null;
 if(OFF)document.body.classList.add("off");
+$("#ver").textContent=VERSION+(OFF?" · offline":"");
 let catalog=null,langs={en:"English",zh:"繁體中文",ja:"日本語"},limits=null,catKey=null,pauseFor=null,revealMs=1;
 const show=id=>{["home","lobby","game","end"].forEach(k=>$("#"+k).hidden=k!==id);$("main").classList.toggle("wide",id==="end")};
 $("#name").value=localStorage.bwName||"";
@@ -193,18 +228,28 @@ function go(c){
   if(!OFF)location.hash=code;
   connect();
 }
+// Leave the room for good and go back to the start page.
+function home(msg){
+  left=true;delete sessionStorage["bw:"+code];
+  if(msg)alert(msg);
+  try{ws.close()}catch{}
+  if(!OFF)history.replaceState(null,"",location.pathname);
+  location.reload();
+}
 function connect(){
   ws=OFF?OFF.connect():new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+code);
   ws.onopen=()=>ws.send(JSON.stringify({t:"join",name,id:sessionStorage["bw:"+code]}));
   ws.onmessage=e=>{
     const m=JSON.parse(e.data);
     if(m.t==="hello"){me=m.id;sessionStorage["bw:"+code]=m.id}
-    else if(m.t==="full"||m.t==="busy"){left=true;alert(m.t==="full"?"That room already has 10 players.":"That room is in the middle of a game. Try again when it ends.");location.hash="";location.reload()}
+    else if(m.t==="full"||m.t==="busy")home(m.t==="full"?"That room already has 10 players.":"That room is in the middle of a game. Try again when it ends.");
+    else if(m.t==="kicked")home("The host removed you from the room.");
     else{
       if(m.catalog)catalog=m.catalog;if(m.langs)langs=m.langs;if(m.limits)limits=m.limits;
       if(m.phase==="reveal"&&m.nextAt)revealMs=Math.max(1,m.nextAt-m.now);
-      // Show the results when a game you played ends; each player leaves them with Back to lobby.
-      if(m.phase==="end"&&(prevPhase==="q"||prevPhase==="reveal"))viewResults=true;
+      // Show the results when a game you played to the end finishes; each player leaves them with Back to lobby.
+      const wasOut=S?.players?.find(p=>p.id===me)?.out;
+      if(m.phase==="end"&&(prevPhase==="q"||prevPhase==="reveal")&&!wasOut)viewResults=true;
       if(m.phase==="q"||m.phase==="reveal")viewResults=false;
       prevPhase=m.phase;
       S=m;off=m.now-Date.now();render();
@@ -219,13 +264,23 @@ $("#join").onclick=()=>go($("#code").value);
 $("#start").onclick=$("#again").onclick=()=>send({t:"start"});
 $("#solo").onclick=()=>go("SOLO");
 $("#tolobby").onclick=()=>{viewResults=false;if(S.host===me&&S.phase==="end")send({t:"lobby"});render()};
-$("#exit").onclick=()=>{
-  left=true;send({t:"leave"});delete sessionStorage["bw:"+code];
-  setTimeout(()=>{try{ws.close()}catch{}if(!OFF)history.replaceState(null,"",location.pathname);location.reload()},150);
+$("#exit").onclick=()=>{send({t:"leave"});left=true;setTimeout(()=>home(),150)};
+$("#copy").onclick=async()=>{
+  const u=location.origin+"/#"+code,t=$("#copyt");
+  try{await navigator.clipboard.writeText(u);t.textContent="Link copied ✓";setTimeout(()=>t.textContent="Copy invite link",2000)}catch{prompt("Copy this link:",u)}
 };
-$("#copy").onclick=async()=>{const u=location.origin+"/#"+code;try{await navigator.clipboard.writeText(u);$("#copy").textContent="Link copied"}catch{prompt("Copy this link:",u)}};
+$("#quit").onclick=()=>{
+  const host=S.host===me;
+  if(confirm(OFF?"Quit this game and go back to the settings?":host?"Quit this game? It ends for everyone and you all go back to the lobby.":"Quit this game? You'll wait in the lobby until the others finish."))send({t:"quit"});
+};
+$("#pl").onclick=e=>{
+  const b=e.target.closest("button.kick");if(!b)return;
+  if(confirm(`Remove ${b.dataset.name} from the room?`))send({t:"kick",id:b.dataset.id});
+};
 
 // Lobby controls (only the host's are enabled; the server ignores everyone else's).
+const vocabLangs=s=>s.mode==="word"?[s.ans]:s.langs;
+$("#s-mode").onchange=e=>set({mode:e.target.value});
 $("#s-langs-list").onchange=e=>{
   const on=[...$("#s-langs-list").querySelectorAll("input:checked")].map(i=>i.value);
   if(!on.length){e.target.checked=true;return}
@@ -236,15 +291,19 @@ $("#skip").onclick=()=>send({t:"skip"});
 const hl=s=>esc(s).replace(/\[([^\]]+)\]/g,"<b>$1</b>");
 $("#s-ans").onchange=e=>set({ans:e.target.value});
 $("#s-show").onchange=e=>set({showCat:e.target.checked});
+$("#s-commit").onchange=e=>set({commit:e.target.checked});
+$("#s-opts").onchange=e=>set({opts:+e.target.value});
 $("#s-time").oninput=e=>{$("#s-time-v").textContent=e.target.value+" s";fillPause(+e.target.value)};
 $("#s-time").onchange=e=>set({time:+e.target.value});
 $("#s-rounds").onchange=e=>set({rounds:+e.target.value});
 $("#s-pause").onchange=e=>set({pause:+e.target.value});
 $("#s-cats-list").onchange=e=>{
   const i=e.target,list=$("#s-cats-list");
-  // Each chosen language keeps at least one difficulty (untick the language to drop it).
+  // Each language in play keeps at least one difficulty (untick the language to drop it).
   if(!i.checked&&!list.querySelector(`input[data-lang="${i.dataset.lang}"]:checked`)){i.checked=true;return}
-  set({cats:[...list.querySelectorAll("input:checked")].map(x=>x.value)});
+  // Difficulties of languages not shown right now are kept, for when they're shown again.
+  const shown=[...list.querySelectorAll("input")].map(x=>x.value);
+  set({cats:[...S.settings.cats.filter(c=>!shown.includes(c)),...list.querySelectorAll("input:checked")].map(x=>x.value||x)});
 };
 document.addEventListener("click",e=>{for(const d of document.querySelectorAll("details.dd"))if(d.open&&!d.contains(e.target))d.open=false});
 const opts=(sel,items,val)=>{const el=$(sel),h=items.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}el.value=val};
@@ -255,39 +314,66 @@ function fillPause(time){
 }
 $("#opts").onclick=e=>{
   const b=e.target.closest("button");
-  if(!b||S.phase!=="q"||picked!==null)return;
-  picked=+b.dataset.i;send({t:"answer",i:picked});render();
+  if(!b||S.phase!=="q"||picked!==null||myself()?.out)return;
+  const i=+b.dataset.i;
+  if(S.settings.commit){selected=i;send({t:"select",i});render()}
+  else{picked=i;send({t:"answer",i});render()}
 };
-const card=(p,extra,cls="")=>`<div class="pl ${p.id===me?"me":""}" title="${esc(p.name)}">${esc(p.name)}${p.online?"":" (away)"}<b>${p.score}</b><small class="${cls}">${extra||"&nbsp;"}</small></div>`;
+$("#commit").onclick=()=>{
+  if(S.phase!=="q"||picked!==null||selected===null)return;
+  picked=selected;send({t:"answer",i:picked});render();
+};
+const myself=()=>S?.players.find(p=>p.id===me);
+const card=(p,extra,cls="")=>`<div class="pl ${p.id===me?"me":""} ${p.out?"out":""}" title="${esc(p.name)}">${esc(p.name)}${p.online?"":" (away)"}<b>${p.score}</b><small class="${cls}">${extra||"&nbsp;"}</small></div>`;
 const byScore=ps=>[...ps].sort((a,b)=>b.score-a.score);
-const catsOf=s=>s.langs.flatMap(l=>(catalog?.[l]||[]).filter(c=>s.cats.includes(c.id)).map(c=>c.label));
-const langNames=s=>s.langs.map(l=>langs[l]).join(" + ");
+const catsOf=s=>vocabLangs(s).flatMap(l=>(catalog?.[l]||[]).filter(c=>s.cats.includes(c.id)).map(c=>c.label));
+const langNames=ls=>ls.map(l=>langs[l]).join(" + ");
+function modeText(s){
+  const m=s.mode||"meaning";
+  if(m==="word")return `${MODE_NAMES.word} · explanations in ${langNames(s.langs)} · words in ${langs[s.ans]}`;
+  if(m==="fill")return `${MODE_NAMES.fill} · ${langNames(s.langs)}`;
+  return `${MODE_NAMES.meaning} · ${langNames(s.langs)} · answers in ${langs[s.ans]}`;
+}
 
 function render(){
-  if(S.round!==lastRound){picked=null;lastRound=S.round}
+  if(S.round!==lastRound){picked=null;selected=null;lastRound=S.round}
   const ph=S.phase,s=S.settings,host=S.host===me,hostName=S.players.find(p=>p.id===S.host)?.name||"the host";
+  const out=!!myself()?.out,inGame=ph==="q"||ph==="reveal";
   if(viewResults&&S.results&&(ph==="end"||ph==="lobby")){
     show("end");renderEnd(host,hostName);
-  }else if(ph==="lobby"||ph==="end"){
+  }else if(ph==="lobby"||ph==="end"||out){
     // The host returning to the lobby opens the settings again for everyone.
     if(host&&ph==="end")send({t:"lobby"});
     show("lobby");$("#rc").textContent=code;
-    $("#lh").textContent=host?"You're the host. Send your friends the invite link, choose the settings, then start.":`Waiting for ${hostName} (host) to start the game. Settings update live.`;
-    $("#pl").innerHTML=S.players.map(p=>`<li><span>${esc(p.name)}${p.id===me?" (you)":""}</span><small>${p.id===S.host?"host":""}</small></li>`).join("")+`<li><small>${S.players.length} of ${limits?.players||10} players</small></li>`;
+    $("#lh").textContent=out?`You quit this game. You'll be back here with the others when it ends (word ${S.round} of ${S.total}).`
+      :host?"You're the host. Send your friends the invite link, choose the settings, then start."
+      :`Waiting for ${hostName} (host) to start the game. Settings update live.`;
+    $("#pl").innerHTML=S.players.map(p=>`<li><span>${esc(p.name)}${p.id===me?" (you)":""}${inGame&&!p.out?" · playing":""}</span>`+
+      (p.id===S.host?`<small>host</small>`:host&&!inGame?`<button class="kick" data-id="${esc(p.id)}" data-name="${esc(p.name)}" title="Remove ${esc(p.name)} from the room">Remove</button>`:"")+`</li>`).join("")+
+      `<li><small>${S.players.length} of ${limits?.players||10} players</small></li>`;
     $("#set").disabled=!host||ph!=="lobby";
+    const mode=s.mode||"meaning",vl=vocabLangs(s);
+    $("#s-mode").value=mode;$("#s-mode-h").textContent=MODE_HELP[mode];
+    $("#s-langs-l").textContent=(mode==="word"?"Explanation languages":mode==="fill"?"Languages":"Quiz languages")+" (choose one or more)";
     if(catalog&&!$("#s-langs-list").children.length)
       $("#s-langs-list").innerHTML=Object.entries(langs).map(([id,n])=>`<label><input type="checkbox" value="${esc(id)}"> ${esc(n)}<span class="n">${(catalog[id]||[]).reduce((a,c)=>a+c.n,0)} words</span></label>`).join("");
     $("#s-langs-list").querySelectorAll("input").forEach(i=>i.checked=s.langs.includes(i.value));
-    $("#s-langs-sum").textContent=langNames(s);
+    $("#s-langs-sum").textContent=langNames(s.langs);
+    $("#s-ans-f").hidden=mode==="fill";
+    $("#s-ans-l").textContent=mode==="word"?"Words in (answer language)":"Answers shown in";
     opts("#s-ans",Object.entries(langs),s.ans);
-    if(catKey!==s.langs.join()&&catalog){
-      catKey=s.langs.join();
-      $("#s-cats-list").innerHTML=s.langs.map(l=>(s.langs.length>1?`<div class="grp">${esc(langs[l])}</div>`:"")+
+    $("#s-ex-f").hidden=mode==="fill";
+    $("#s-ex-l").textContent=mode==="word"?"Sample sentence during quiz (with a blank)":"Sample sentence during quiz";
+    if(catKey!==vl.join()&&catalog){
+      catKey=vl.join();
+      $("#s-cats-list").innerHTML=vl.map(l=>(vl.length>1?`<div class="grp">${esc(langs[l])}</div>`:"")+
         catalog[l].map(c=>`<label><input type="checkbox" value="${esc(c.id)}" data-lang="${esc(l)}"> ${esc(c.label)}<span class="n">${c.n} words</span></label>`).join("")).join("");
     }
     $("#s-cats-list").querySelectorAll("input").forEach(i=>i.checked=s.cats.includes(i.value));
     $("#s-cats-sum").textContent=catsOf(s).join(", ")||"Choose…";
-    $("#s-show").checked=s.showCat;$("#s-ex").checked=s.example;
+    $("#s-show").checked=s.showCat;$("#s-ex").checked=s.example;$("#s-commit").checked=!!s.commit;
+    const ol=limits?.opts||[2,7];
+    opts("#s-opts",Array.from({length:ol[1]-ol[0]+1},(_,i)=>{const n=ol[0]+i;return[n,n+(n===4?" (default)":"")]}),s.opts||4);
     if(document.activeElement!==$("#s-time")){$("#s-time").value=s.time;$("#s-time-v").textContent=s.time+" s"}
     if(limits){$("#s-time").min=limits.time[0];$("#s-time").max=limits.time[1];$("#s-rounds").min=limits.rounds[0];$("#s-rounds").max=limits.rounds[1]}
     if(document.activeElement!==$("#s-rounds"))$("#s-rounds").value=s.rounds;
@@ -295,29 +381,36 @@ function render(){
     const n=$("#s-rounds-n");
     n.textContent=S.poolSize<s.rounds?`Only ${S.poolSize} words in this selection, so the game will have ${S.poolSize} rounds.`:`${S.poolSize} words in this selection.`;
     n.classList.toggle("warn",S.poolSize<s.rounds);
-    $("#start").hidden=!host;
+    $("#start").hidden=!host||inGame;
     $("#start").disabled=!S.poolSize;
-    $("#start").textContent=OFF?"Start":S.players.length<2?"Start (solo practice)":`Start game with ${S.players.length} players`;
+    $("#start").textContent=OFF?"Start":S.players.length<2?"Start (solo)":`Start (${S.players.length} players)`;
   }else{
     show("game");
+    const mode=S.mode||"meaning",rv=ph==="reveal",commit=!!s.commit;
+    const mine=rv?(myself()?.pick??null):picked;
     $("#rd").textContent="Word "+S.round+" of "+S.total;
-    if(ph==="q")$("#st").textContent=picked===null?"Pick a meaning":"Waiting for the others";
-    $("#barw").classList.toggle("next",ph==="reveal");
+    if(ph==="q")$("#st").textContent=picked!==null?"Waiting for the others":commit?PROMPT[mode]+", then submit":PROMPT[mode];
+    $("#barw").classList.toggle("next",rv);
     $("#cat").hidden=!S.cat;$("#cat").textContent=S.cat||"";
-    $("#w").textContent=S.word;$("#w").lang=LANG_TAG[S.lang]||"";
-    $("#rdg").textContent=S.reading||"";$("#rdg").hidden=!S.reading;
-    $("#pos").textContent=POS[S.pos]||"";
+    $("#w").hidden=mode!=="meaning";$("#w").textContent=S.word||"";$("#w").lang=LANG_TAG[S.lang]||"";
+    $("#rdg").textContent=S.reading||"";$("#rdg").hidden=!S.reading||mode!=="meaning";
+    $("#expl").hidden=!S.expl;$("#expl").textContent=S.expl||"";$("#expl").lang=LANG_TAG[S.explLang]||"";
+    $("#pos").textContent=mode==="fill"?"":POS[S.pos]||"";$("#pos").hidden=mode==="fill";
     $("#ex").hidden=!S.ex;$("#ex").innerHTML=S.ex?hl(S.ex):"";$("#ex").lang=LANG_TAG[S.lang]||"";
-    const on=S.players.filter(p=>p.online),ready=on.filter(p=>p.skip).length,mine=S.players.find(p=>p.id===me)?.skip;
-    $("#skip").hidden=ph!=="reveal"||S.round>=S.total;$("#skip").disabled=!!mine;
-    $("#skip").textContent=mine?`Waiting for the others to skip (${ready}/${on.length})`:`Skip wait${on.length>1?` (${ready}/${on.length} ready)`:""}`;
-    $("#opts").lang=LANG_TAG[s.ans]||"";
-    const rv=ph==="reveal";
+    $("#ex").classList.toggle("big",mode==="fill");
+    const on=S.players.filter(p=>p.online&&!p.out),ready=on.filter(p=>p.skip).length,skipped=myself()?.skip;
+    $("#skip").hidden=!rv||S.round>=S.total;$("#skip").disabled=!!skipped;
+    $("#skip").textContent=skipped?`Waiting for the others to skip (${ready}/${on.length})`:`Skip wait${on.length>1?` (${ready}/${on.length} ready)`:""}`;
+    $("#opts").lang=LANG_TAG[mode==="meaning"?s.ans:S.lang]||"";
     $("#opts").innerHTML=S.options.map((o,i)=>{
-      const c=rv?(i===S.correct?"ok":i===picked?"bad":"dim"):(i===picked?"sel":"");
+      const c=rv?(i===S.correct?"ok":i===mine?"bad":"dim"):(i===picked||(picked===null&&i===selected)?"sel":"");
       const who=rv?S.players.filter(p=>p.pick===i).map(p=>`<span class="chip">${esc(p.name)}</span>`).join(""):"";
-      return `<button data-i="${i}" class="${c}" ${rv||picked!==null?"disabled":""}><span class="lt">${L[i]}</span><span class="tx">${esc(o)}${who?`<span class="who">${who}</span>`:""}</span></button>`}).join("");
-    $("#sb").innerHTML=byScore(S.players).map(p=>rv
+      const sub=S.subs?.[i]?`<span class="sub">${esc(S.subs[i])}</span>`:"";
+      return `<button data-i="${i}" class="${c}" ${rv||picked!==null?"disabled":""}><span class="lt">${L[i]}</span><span class="tx">${esc(o)}${sub}${who?`<span class="who">${who}</span>`:""}</span></button>`}).join("");
+    $("#commit").hidden=!commit||rv;$("#commit").disabled=picked!==null||selected===null;
+    $("#commit").textContent=picked!==null?"Submitted ✓":selected===null?"Select an option, then submit":`Submit ${L[selected]}`;
+    $("#quit").textContent=host&&!OFF?"End game":"Quit";
+    $("#sb").innerHTML=byScore(S.players).map(p=>p.out?card(p,"Left the game"):rv
       ?card(p,p.gain?"+"+p.gain:(p.pick===null?"No answer":"No points"),p.gain?"g":"")
       :card(p,p.answered?"Answered ✓":(p.online?"Thinking…":"")) ).join("");
   }
@@ -327,7 +420,7 @@ function ranks(ps){return ps.map((p,i)=>ps.findIndex(q=>q.score===p.score)+1)}
 function renderEnd(host,hostName){
   const R=S.results,H=R.history,ps=byScore(R.players),rk=ranks(ps),s=R.settings;
   $("#res").textContent=ps.length===1?`Your score: ${ps[0].score}`:ps[0].score===ps[1].score?"It's a draw":(ps[0].id===me?"You win!":ps[0].name+" wins");
-  $("#sub").textContent=`${langNames(s)} · answers in ${langs[s.ans]} · ${s.time} s per word · ${H.length} words`;
+  $("#sub").textContent=`${modeText(s)} · ${s.time} s per word · ${H.length} words`;
   const qh=H.map((_,i)=>`<th class="c">Q${i+1}</th>`).join("");
   $("#lb").innerHTML=`<thead><tr><th>#</th><th>Player</th><th>Score</th>${qh}</tr></thead><tbody>`+
     ps.map((p,j)=>`<tr class="${p.id===me?"me":""}"><td>${rk[j]}</td><td>${esc(p.name)}</td><td class="num">${p.score}</td>`+
@@ -339,15 +432,13 @@ function renderEnd(host,hostName){
   $("#wh").textContent=OFF||host?"":S.phase==="lobby"?`${hostName} (host) is back in the lobby choosing the next game.`:`${hostName} is the host and can start another game.`;
 }
 
+// For revising: only the words of the game, not who answered what. Tab-separated, so it
+// pastes into a spreadsheet as columns.
 function resultsText(){
-  const R=S.results,H=R.history,ps=byScore(R.players),rk=ranks(ps),s=R.settings,T="\t";
-  const lines=[`Bookworm results · ${langNames(s)} · answers in ${langs[s.ans]} · ${new Date().toLocaleDateString()}`,"","Leaderboard",
-    ["#","Player","Score",...H.map((_,i)=>"Q"+(i+1))].join(T),
-    ...ps.map((p,j)=>[rk[j],p.name,p.score,...H.map(h=>{const k=h.picks[p.id];return k==null?"-":L[k]})].join(T)),
-    ["","Answer","",...H.map(h=>L[h.correct])].join(T),"","Words",
-    ["#","Word","Reading","Answer","Meaning","Example","Etymology"].join(T),
-    ...H.map((h,i)=>[i+1,h.w,h.r||"",L[h.correct],h.meaning,(h.ex||"").replace(/[\[\]]/g,""),h.ety].join(T))];
-  return lines.join("\n");
+  const R=S.results,H=R.history,T="\t",clean=t=>String(t||"").replace(/[\t\n]+/g," ");
+  return [`Bookworm word list · ${modeText(R.settings)} · ${new Date().toLocaleDateString()}`,"",
+    ["Word","Reading","Meaning","Example","Etymology"].join(T),
+    ...H.map(h=>[h.w,h.r,h.meaning,(h.ex||"").replace(/[\[\]]/g,""),h.ety].map(clean).join(T))].join("\n");
 }
 $("#cp").onclick=async()=>{
   const t=resultsText(),b=$("#cp");
