@@ -34,6 +34,7 @@ export class Game {
     this.players = new Map(); this.host = null; this.phase = "lobby";
     this.round = 0; this.total = 0; this.q = null; this.deck = []; this.history = []; this.results = null;
     this.settings = { ...DEFAULTS, langs: [...DEFAULTS.langs], cats: [...DEFAULTS.cats] };
+    this.order = [...DEFAULTS.langs]; // quiz languages in the order they were selected
   }
 
   pool(s = this.settings) {
@@ -49,12 +50,17 @@ export class Game {
   setSettings(n) {
     const s = { ...this.settings };
     if (MODES.includes(n.mode)) s.mode = n.mode;
-    // Quiz languages (one or more). A newly added language becomes the answer language.
+    // Quiz languages (one or more). The answer language follows the latest selected one:
+    // a newly added language becomes the answer language, and if the answer language is
+    // removed, it falls back to the most recently selected language still on.
     if (Array.isArray(n.langs)) {
       const ok = Object.keys(LANGS).filter((l) => n.langs.includes(l));
       if (ok.length) {
         const added = n.langs.filter((l) => ok.includes(l) && !s.langs.includes(l));
-        if (added.length) s.ans = added[added.length - 1];
+        const removed = s.langs.filter((l) => !ok.includes(l));
+        this.order = [...this.order.filter((l) => ok.includes(l)), ...added];
+        for (const l of ok) if (!this.order.includes(l)) this.order.push(l);
+        if (added.length || removed.includes(s.ans)) s.ans = this.order[this.order.length - 1];
         s.langs = ok;
       }
     }

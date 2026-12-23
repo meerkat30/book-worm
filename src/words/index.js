@@ -1,6 +1,7 @@
 import { EN } from "./en.js";
 import { ZH } from "./zh.js";
 import { JA } from "./ja.js";
+import { ZHV } from "./zhv.js";
 import { EXAMPLES } from "./examples.js";
 
 // Languages for the quiz word and for the answer options.
@@ -16,10 +17,15 @@ export const CATS = {
     { id: "t5", label: "Tier 5 · Rare and obscure" },
   ],
   zh: [
-    { id: "i1", label: "常用成語 · Common idioms", def: true },
-    { id: "i2", label: "進階成語 · Intermediate idioms" },
-    { id: "i3", label: "艱深成語 · Advanced idioms" },
-    { id: "i4", label: "冷僻成語 · Rare idioms" },
+    // Idiom tiers are named after the Hong Kong school year they suit.
+    { id: "i1", label: "成語-中一S1", def: true },
+    { id: "i2", label: "成語-中三S3" },
+    { id: "i3", label: "成語-中五S5" },
+    { id: "i4", label: "成語-中六S6" },
+    // University-level vocabulary.
+    { id: "c1", label: "詞語-法律系Y1" },
+    { id: "c2", label: "詞語-中文系Y2" },
+    { id: "c3", label: "詞語-言語學系Y3" },
   ],
   ja: [
     { id: "n5", label: "N5" },
@@ -29,7 +35,10 @@ export const CATS = {
     { id: "n1", label: "N1" },
     { id: "n0", label: "Beyond N1" },
     { id: "slang", label: "Slang スラング" },
-    { id: "ono", label: "Onomatopoeia 擬音語・擬態語" },
+    { id: "ono", label: "擬音語・擬態語" },
+    { id: "k1", label: "複合語・初級" },
+    { id: "k2", label: "複合語・中級" },
+    { id: "k3", label: "複合語・上級" },
   ],
 };
 
@@ -37,6 +46,7 @@ export const CATS = {
 export const WORDS = [
   ...EN.map(([w, tier, pos, en, zh, ja, ety]) => ({ w, r: "", lang: "en", cat: "t" + tier, pos, m: { en, zh, ja }, ety })),
   ...ZH.map(([w, tier, r, en, zh, ja, ety]) => ({ w, r, lang: "zh", cat: "i" + tier, pos: "idiom", m: { en, zh, ja }, ety })),
+  ...ZHV.map(([w, level, r, pos, en, zh, ja, ety]) => ({ w, r, lang: "zh", cat: "c" + level, pos, m: { en, zh, ja }, ety })),
   ...JA.map(([w, r, cat, pos, en, zh, ja, ety]) => ({ w, r, lang: "ja", cat, pos, m: { en, zh, ja }, ety })),
 ].map((w) => ({ ...w, ex: EXAMPLES[w.lang]?.[w.w] || "" }));
 

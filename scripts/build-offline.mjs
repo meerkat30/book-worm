@@ -8,7 +8,7 @@ const read = (f) => readFileSync(new URL(f, root), "utf8");
 
 // Inline the ES modules in dependency order, dropping import/export keywords.
 // They run inside one function, so their names don't clash with the page's own script.
-const modules = ["src/words/en.js", "src/words/zh.js", "src/words/ja.js", "src/words/examples.js", "src/words/index.js", "src/game.js"]
+const modules = ["src/words/en.js", "src/words/zh.js", "src/words/zhv.js", "src/words/ja.js", "src/words/examples.js", "src/words/index.js", "src/game.js"]
   .map((f) => `// ---- ${f}\n` + read(f).replace(/^import .*;$/gm, "").replace(/^export (const|class|function|let) /gm, "$1 "))
   .join("\n")
   .replace(/<\/script/gi, "<\\/script"); // a word list can never end the <script> early
